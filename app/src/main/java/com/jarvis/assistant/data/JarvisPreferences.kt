@@ -10,12 +10,18 @@ data class JarvisSettings(
     val speechLanguageTag: String = DEFAULT_SPEECH_LANG,
     val useAndroidTtsFallback: Boolean = true,
     val elevenLabsApiKey: String = "",
-    val elevenLabsVoiceId: String = DEFAULT_ELEVENLABS_VOICE_ID
+    val banglaVoiceId: String = DEFAULT_BANGLA_VOICE_ID,
+    val hindiVoiceId: String = DEFAULT_HINDI_VOICE_ID,
+    val urduVoiceId: String = DEFAULT_URDU_VOICE_ID,
+    val englishVoiceId: String = DEFAULT_ENGLISH_VOICE_ID
 ) {
     companion object {
         const val DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
         const val DEFAULT_SPEECH_LANG = "bn-BD"
-        const val DEFAULT_ELEVENLABS_VOICE_ID = "M1KiKiMnzMhC9Ud1juCH"
+        const val DEFAULT_BANGLA_VOICE_ID = "M1KiKiMnzMhC9Ud1juCH"
+        const val DEFAULT_HINDI_VOICE_ID = "PGnJCOJM679NpBwi71JI"
+        const val DEFAULT_URDU_VOICE_ID = "EOVWRw7W6a4APRVJCVFC"
+        const val DEFAULT_ENGLISH_VOICE_ID = "Hsmirri4X6khvaZNtgT5"
     }
 }
 
@@ -41,9 +47,14 @@ class JarvisPreferences(context: Context) {
             ).orEmpty().ifBlank { JarvisSettings.DEFAULT_SPEECH_LANG },
             useAndroidTtsFallback = prefs.getBoolean(KEY_TTS_FALLBACK, true),
             elevenLabsApiKey = prefs.getString(KEY_ELEVEN_API_KEY, "").orEmpty(),
-            elevenLabsVoiceId = prefs.getString(KEY_ELEVEN_VOICE_ID, JarvisSettings.DEFAULT_ELEVENLABS_VOICE_ID)
-                .orEmpty()
-                .ifBlank { JarvisSettings.DEFAULT_ELEVENLABS_VOICE_ID }
+            banglaVoiceId = prefs.getString(KEY_VOICE_BN, JarvisSettings.DEFAULT_BANGLA_VOICE_ID)
+                .orEmpty().ifBlank { JarvisSettings.DEFAULT_BANGLA_VOICE_ID },
+            hindiVoiceId = prefs.getString(KEY_VOICE_HI, JarvisSettings.DEFAULT_HINDI_VOICE_ID)
+                .orEmpty().ifBlank { JarvisSettings.DEFAULT_HINDI_VOICE_ID },
+            urduVoiceId = prefs.getString(KEY_VOICE_UR, JarvisSettings.DEFAULT_URDU_VOICE_ID)
+                .orEmpty().ifBlank { JarvisSettings.DEFAULT_URDU_VOICE_ID },
+            englishVoiceId = prefs.getString(KEY_VOICE_EN, JarvisSettings.DEFAULT_ENGLISH_VOICE_ID)
+                .orEmpty().ifBlank { JarvisSettings.DEFAULT_ENGLISH_VOICE_ID }
         )
     }
 
@@ -55,13 +66,19 @@ class JarvisPreferences(context: Context) {
             .apply()
     }
 
-    fun saveElevenLabsConfig(apiKey: String, voiceId: String) {
+    fun saveElevenLabsConfig(
+        apiKey: String,
+        banglaVoiceId: String,
+        hindiVoiceId: String,
+        urduVoiceId: String,
+        englishVoiceId: String
+    ) {
         prefs.edit()
             .putString(KEY_ELEVEN_API_KEY, apiKey.trim())
-            .putString(
-                KEY_ELEVEN_VOICE_ID,
-                voiceId.trim().ifBlank { JarvisSettings.DEFAULT_ELEVENLABS_VOICE_ID }
-            )
+            .putString(KEY_VOICE_BN, banglaVoiceId.trim().ifBlank { JarvisSettings.DEFAULT_BANGLA_VOICE_ID })
+            .putString(KEY_VOICE_HI, hindiVoiceId.trim().ifBlank { JarvisSettings.DEFAULT_HINDI_VOICE_ID })
+            .putString(KEY_VOICE_UR, urduVoiceId.trim().ifBlank { JarvisSettings.DEFAULT_URDU_VOICE_ID })
+            .putString(KEY_VOICE_EN, englishVoiceId.trim().ifBlank { JarvisSettings.DEFAULT_ENGLISH_VOICE_ID })
             .apply()
     }
 
@@ -85,6 +102,9 @@ class JarvisPreferences(context: Context) {
         const val KEY_SPEECH_LANG = "SPEECH_LANG"
         const val KEY_TTS_FALLBACK = "TTS_FALLBACK"
         const val KEY_ELEVEN_API_KEY = "ELEVEN_API_KEY"
-        const val KEY_ELEVEN_VOICE_ID = "ELEVEN_VOICE_ID"
+        const val KEY_VOICE_BN = "ELEVEN_VOICE_BN"
+        const val KEY_VOICE_HI = "ELEVEN_VOICE_HI"
+        const val KEY_VOICE_UR = "ELEVEN_VOICE_UR"
+        const val KEY_VOICE_EN = "ELEVEN_VOICE_EN"
     }
 }

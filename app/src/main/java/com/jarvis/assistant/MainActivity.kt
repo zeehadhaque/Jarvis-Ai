@@ -93,7 +93,7 @@ class MainActivity : ComponentActivity() {
                         uiState = uiState,
                         updateState = updateState,
                         onBack = { showSettings = false },
-                        onSaveAndAutoConfigure = viewModel::saveAndAutoConfigure,
+                        onSaveAndAutoConfigure = { gKey, eKey, bnV, hiV, urV, enV -> viewModel.saveAndAutoConfigure(gKey, eKey, bnV, hiV, urV, enV) },
                         onSelectModel = viewModel::selectGeminiModel,
                         onSelectVoice = viewModel::selectElevenVoice,
                         onToggleTtsFallback = viewModel::setAndroidTtsFallback,

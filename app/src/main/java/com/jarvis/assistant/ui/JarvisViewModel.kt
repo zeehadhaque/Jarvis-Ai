@@ -17,6 +17,9 @@ import com.jarvis.assistant.update.UpdateUiState
 import com.jarvis.assistant.service.JarvisLiveService
 import com.jarvis.assistant.update.AppUpdateManager
 import com.jarvis.assistant.update.UpdateUiState
+import com.jarvis.assistant.service.JarvisLiveService
+import com.jarvis.assistant.update.AppUpdateManager
+import com.jarvis.assistant.update.UpdateUiState
 import com.jarvis.assistant.voice.SpeechLanguage
 import com.jarvis.assistant.voice.SpeechOutputManager
 import com.jarvis.assistant.voice.VoiceInputManager
@@ -73,9 +76,6 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         initialFallbackModels = initialSettings.availableModels
     )
 
-    private val speechOutputManager = SpeechOutputManager(
-        context = appContext,
-
     private val appUpdateManager = AppUpdateManager(appContext)
     val updateState: StateFlow<UpdateUiState> = appUpdateManager.state
 
@@ -87,6 +87,13 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
             activeGeminiModel = initialSettings.geminiModel,
             availableGeminiModels = initialSettings.availableModels,
             useAndroidTtsFallback = initialSettings.useAndroidTtsFallback,
+            elevenLabsApiKey = initialSettings.elevenLabsApiKey,
+            banglaVoiceId = initialSettings.banglaVoiceId,
+            hindiVoiceId = initialSettings.hindiVoiceId,
+            urduVoiceId = initialSettings.urduVoiceId,
+            englishVoiceId = initialSettings.englishVoiceId,
+            activeVoiceId = initialSettings.banglaVoiceId,
+            activeVoiceName = "Bangla / Hindi / Urdu / English ElevenLabs",
             geminiStatusText = if (initialSettings.geminiApiKey.isNotBlank()) {
                 "অটো-সিলেক্টেড লেটেস্ট মডেল: ${initialSettings.geminiModel}"
             } else {
@@ -100,6 +107,14 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
     val isAlwaysOnActive: StateFlow<Boolean> = JarvisLiveService.isAlwaysOnActive
 
     init {
+        speechOutputManager.updateConfig(
+            apiKey = initialSettings.elevenLabsApiKey,
+            banglaVoice = initialSettings.banglaVoiceId,
+            hindiVoice = initialSettings.hindiVoiceId,
+            urduVoice = initialSettings.urduVoiceId,
+            englishVoice = initialSettings.englishVoiceId,
+            newAllowFallback = initialSettings.useAndroidTtsFallback
+        )
         refreshSystemPermissions()
         viewModelScope.launch {
             JarvisLiveService.messages.collect { sharedMsgs ->
@@ -235,14 +250,43 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         JarvisAccessibilityService.openAccessibilitySettings(appContext)
     }
 
-    fun saveAndAutoConfigure(geminiKey: String) {
+    fun saveAndAutoConfigure(
+        geminiKey: String,
+        elevenKey: String = _uiState.value.elevenLabsApiKey,
+        banglaVoice: String = _uiState.value.banglaVoiceId,
+        hindiVoice: String = _uiState.value.hindiVoiceId,
+        urduVoice: String = _uiState.value.urduVoiceId,
+        englishVoice: String = _uiState.value.englishVoiceId
+    ) {
         val cleanGeminiKey = geminiKey.trim()
+        val cleanElevenKey = elevenKey.trim()
+
+        preferences.saveElevenLabsConfig(
+            apiKey = cleanElevenKey,
+            banglaVoiceId = banglaVoice,
+            hindiVoiceId = hindiVoice,
+            urduVoiceId = urduVoice,
+            englishVoiceId = englishVoice
+        )
+        speechOutputManager.updateConfig(
+            apiKey = cleanElevenKey,
+            banglaVoice = banglaVoice,
+            hindiVoice = hindiVoice,
+            urduVoice = urduVoice,
+            englishVoice = englishVoice,
+            newAllowFallback = _uiState.value.useAndroidTtsFallback
+        )
 
         _uiState.update {
             it.copy(
                 geminiKeyInput = cleanGeminiKey,
+                elevenLabsApiKey = cleanElevenKey,
+                banglaVoiceId = banglaVoice,
+                hindiVoiceId = hindiVoice,
+                urduVoiceId = urduVoice,
+                englishVoiceId = englishVoice,
                 isResolvingConfig = true,
-                geminiStatusText = "API Key দিয়ে লেটেস্ট Gemini মডেল খোঁজা হচ্ছে..."
+                geminiStatusText = "API Key দিয়ে দ্রুততম লেটেস্ট Gemini মডেল খোঁজা হচ্ছে..."
             )
         }
 
@@ -298,6 +342,7 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setAndroidTtsFallback(enabled: Boolean) {
         preferences.saveTtsFallback(enabled)
+        speechOutputManager.updateConfig(newAllowFallback = enabled)
         _uiState.update { it.copy(useAndroidTtsFallback = enabled) }
     }
 

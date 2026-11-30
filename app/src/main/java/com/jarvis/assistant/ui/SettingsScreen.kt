@@ -68,7 +68,7 @@ fun SettingsScreen(
     uiState: JarvisUiState,
     updateState: UpdateUiState = UpdateUiState(),
     onBack: () -> Unit,
-    onSaveAndAutoConfigure: (String) -> Unit,
+    onSaveAndAutoConfigure: (String, String, String, String, String, String) -> Unit,
     onSelectModel: (String) -> Unit,
     onSelectVoice: (VoiceOption) -> Unit,
     onToggleTtsFallback: (Boolean) -> Unit,
@@ -78,7 +78,19 @@ fun SettingsScreen(
     onTriggerAutoUpdate: () -> Unit = {}
 ) {
     var geminiKey by remember(uiState.geminiKeyInput) { mutableStateOf(uiState.geminiKeyInput) }
+    var elevenKey by remember(uiState.elevenLabsApiKey) { mutableStateOf(uiState.elevenLabsApiKey) }
+    var bnVoice by remember(uiState.banglaVoiceId) { mutableStateOf(uiState.banglaVoiceId) }
+    var hiVoice by remember(uiState.hindiVoiceId) { mutableStateOf(uiState.hindiVoiceId) }
+    var urVoice by remember(uiState.urduVoiceId) { mutableStateOf(uiState.urduVoiceId) }
+    var enVoice by remember(uiState.englishVoiceId) { mutableStateOf(uiState.englishVoiceId) }
     var showApiKey by remember { mutableStateOf(false) }
+
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = JarvisPalette.CyanGlow,
+        unfocusedBorderColor = JarvisPalette.TextMuted.copy(alpha = 0.4f),
+        focusedTextColor = JarvisPalette.TextPrimary,
+        unfocusedTextColor = JarvisPalette.TextPrimary
+    )
 
     JarvisAnimatedBackdrop(isActive = uiState.isResolvingConfig || updateState.isDownloading) {
         Scaffold(
@@ -115,7 +127,7 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 item {
-                    SettingsSectionCard(title = "Google AI Studio (Auto Latest Model)") {
+                    SettingsSectionCard(title = "Google AI Studio (Fast Auto Latest Model)") {
                         OutlinedTextField(
                             value = geminiKey,
                             onValueChange = { geminiKey = it },
@@ -147,12 +159,7 @@ fun SettingsScreen(
                                     )
                                 }
                             },
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = JarvisPalette.CyanGlow,
-                                unfocusedBorderColor = JarvisPalette.TextMuted.copy(alpha = 0.4f),
-                                focusedTextColor = JarvisPalette.TextPrimary,
-                                unfocusedTextColor = JarvisPalette.TextPrimary
-                            )
+                            colors = fieldColors
                         )
 
                         Spacer(modifier = Modifier.height(10.dp))
@@ -185,6 +192,67 @@ fun SettingsScreen(
                                 }
                             )
                         }
+                    }
+                }
+
+                item {
+                    SettingsSectionCard(title = "ElevenLabs Multilingual Voices") {
+                        OutlinedTextField(
+                            value = elevenKey,
+                            onValueChange = { elevenKey = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("ElevenLabs API Key (Optional for Fast TTS)") },
+                            singleLine = true,
+                            visualTransformation = if (showApiKey) {
+                                VisualTransformation.None
+                            } else {
+                                PasswordVisualTransformation()
+                            },
+                            colors = fieldColors
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedTextField(
+                            value = bnVoice,
+                            onValueChange = { bnVoice = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Bangla Voice ID") },
+                            singleLine = true,
+                            colors = fieldColors
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedTextField(
+                            value = hiVoice,
+                            onValueChange = { hiVoice = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Hindi Voice ID") },
+                            singleLine = true,
+                            colors = fieldColors
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedTextField(
+                            value = urVoice,
+                            onValueChange = { urVoice = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Urdu Voice ID") },
+                            singleLine = true,
+                            colors = fieldColors
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedTextField(
+                            value = enVoice,
+                            onValueChange = { enVoice = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("English Voice ID") },
+                            singleLine = true,
+                            colors = fieldColors
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        SettingsSwitchRow(
+                            title = "Instant Android TTS Fallback",
+                            subtitle = "Speaks immediately if ElevenLabs key is empty or slow",
+                            checked = uiState.useAndroidTtsFallback,
+                            onCheckedChange = onToggleTtsFallback
+                        )
                     }
                 }
 
@@ -253,17 +321,6 @@ fun SettingsScreen(
                 }
 
                 item {
-                    SettingsSectionCard(title = "Voice Engine (bn-BD / hi-IN / ur-PK / en-US)") {
-                        SettingsSwitchRow(
-                            title = "Multilingual Android TTS Voice",
-                            subtitle = "Speaks Bangla, Hindi, Urdu, and English responses automatically",
-                            checked = uiState.useAndroidTtsFallback,
-                            onCheckedChange = onToggleTtsFallback
-                        )
-                    }
-                }
-
-                item {
                     SettingsSectionCard(title = "Phone Automation & Permissions") {
                         PermissionStatusRow(
                             icon = Icons.Default.Mic,
@@ -314,7 +371,16 @@ fun SettingsScreen(
 
                 item {
                     Button(
-                        onClick = { onSaveAndAutoConfigure(geminiKey) },
+                        onClick = {
+                            onSaveAndAutoConfigure(
+                                geminiKey,
+                                elevenKey,
+                                bnVoice,
+                                hiVoice,
+                                urVoice,
+                                enVoice
+                            )
+                        },
                         enabled = !uiState.isResolvingConfig,
                         modifier = Modifier
                             .fillMaxWidth()
