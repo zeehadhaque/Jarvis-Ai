@@ -461,9 +461,8 @@ private fun TopHudBar(
 
             HudStatusPill(
                 icon = Icons.Rounded.RecordVoiceOver,
-                } else {
-                    "Android TTS"
-                },
+                label = "Multilingual TTS",
+                color = ArcCyan,
                 onClick = onOpenSettings
             )
 

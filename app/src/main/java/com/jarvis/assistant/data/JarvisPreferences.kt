@@ -60,12 +60,6 @@ class JarvisPreferences(context: Context) {
         prefs.edit().putBoolean(KEY_TTS_FALLBACK, enabled).apply()
     }
 
-    }
-
-    fun saveTtsFallback(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_TTS_FALLBACK, enabled).apply()
-    }
-
     private companion object {
         const val PREFS_NAME = "jarvis_assistant_prefs"
         const val KEY_GEMINI_KEY = "GEMINI_KEY"

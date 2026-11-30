@@ -58,6 +58,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.jarvis.assistant.ui.theme.JarvisAnimatedBackdrop
+import com.jarvis.assistant.ai.VoiceOption
 import com.jarvis.assistant.ui.theme.JarvisPalette
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
