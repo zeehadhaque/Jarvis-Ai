@@ -49,7 +49,7 @@ data class JarvisUiState(
     val geminiKeyInput: String = "",
     val hasGeminiKeySaved: Boolean = false,
     val activeGeminiModel: String = JarvisSettings.DEFAULT_GEMINI_MODEL,
-    val availableGeminiModels: List<String> = AutoModelResolver.DEFAULT_FALLBACK_MODELS,
+    val availableGeminiModels: List<String> = emptyList(),
     val elevenLabsApiKey: String = "",
     val banglaVoiceId: String = JarvisSettings.DEFAULT_BANGLA_VOICE_ID,
     val hindiVoiceId: String = JarvisSettings.DEFAULT_HINDI_VOICE_ID,
