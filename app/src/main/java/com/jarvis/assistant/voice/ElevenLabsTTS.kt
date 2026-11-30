@@ -3,155 +3,90 @@ package com.jarvis.assistant.voice
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import androidx.media3.common.MediaItem
-import androidx.media3.common.PlaybackException
-import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONObject
-import java.io.File
-import java.io.IOException
-import java.util.concurrent.TimeUnit
+import android.speech.tts.TextToSpeech
+import java.util.Locale
 
-    context: Context,
-    initialApiKey: String = "",
-    initialVoiceId: String = "pNInz6obpgDQGcFmaJgB",
-    private val client: OkHttpClient = defaultClient()
-) {
-    private val appContext = context.applicationContext
+class ElevenLabsTTS(context: Context) : TextToSpeech.OnInitListener {
+    private val appContext: Context = context.applicationContext
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var tts: TextToSpeech? = null
+    private var isReady = false
+    private var pendingText: String? = null
 
-    @Volatile
-    private var apiKey: String = initialApiKey.trim()
-
-    @Volatile
-    private var voiceId: String = initialVoiceId.trim()
-
-    @Volatile
-
-    private var player: ExoPlayer? = null
-    private var fileSlot = 0
-
-        this.apiKey = apiKey.trim()
-        if (voiceId.isNotBlank()) {
-            this.voiceId = voiceId.trim()
-        }
-        if (modelId.isNotBlank()) {
-            this.modelId = modelId.trim()
-        }
-    }
-
-    fun hasCredentials(): Boolean = apiKey.isNotBlank() && voiceId.isNotBlank()
-
-    suspend fun speak(
-        text: String,
-        onSpeakingStateChanged: (Boolean) -> Unit
-    ): Result<Unit> = withContext(Dispatchers.IO) {
-        val currentKey = apiKey
-        val currentVoice = voiceId
-        val currentModel = modelId
-
-        if (currentKey.isBlank() || currentVoice.isBlank()) {
-        }
-
-        val payload = JSONObject().apply {
-            put("text", text)
-            put("model_id", currentModel)
-            put(
-                "voice_settings",
-                JSONObject().apply {
-                    put("stability", 0.5)
-                    put("similarity_boost", 0.8)
-                }
-            )
-        }
-
-        val request = Request.Builder()
-            .addHeader("Content-Type", "application/json")
-            .addHeader("Accept", "audio/mpeg")
-            .post(payload.toString().toRequestBody("application/json".toMediaType()))
-            .build()
-
+    init {
         try {
-            client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    val err = response.body?.string().orEmpty()
-                    return@withContext Result.failure(
-                    )
-                }
-
-                val audioBytes = response.body?.bytes()
-                if (audioBytes == null || audioBytes.isEmpty()) {
-                    return@withContext Result.failure(IOException("Empty audio response"))
-                }
-
-                // Alternate temp filenames so writing never collides with a stopping ExoPlayer instance.
-                fileSlot = (fileSlot + 1) % 2
-                val tempFile = File(appContext.cacheDir, "jarvis_voice_$fileSlot.mp3")
-                tempFile.writeBytes(audioBytes)
-
-                withContext(Dispatchers.Main) {
-                    playAudioFile(tempFile, onSpeakingStateChanged)
-                }
-                Result.success(Unit)
-            }
-        } catch (e: IOException) {
-            Result.failure(e)
+            tts = TextToSpeech(appContext, this)
+        } catch (_: Exception) {
+            isReady = false
         }
     }
 
-    private fun playAudioFile(file: File, onSpeakingStateChanged: (Boolean) -> Unit) {
-        releasePlayerInternal()
-        onSpeakingStateChanged(true)
-
-        val newPlayer = ExoPlayer.Builder(appContext).build().apply {
-            addListener(object : Player.Listener {
-                override fun onPlaybackStateChanged(playbackState: Int) {
-                    if (playbackState == Player.STATE_ENDED || playbackState == Player.STATE_IDLE) {
-                        onSpeakingStateChanged(false)
-                    }
-                }
-
-                override fun onPlayerError(error: PlaybackException) {
-                    onSpeakingStateChanged(false)
-                }
-            })
-            setMediaItem(MediaItem.fromUri(file.toURI().toString()))
-            prepare()
-            play()
+    override fun onInit(status: Int) {
+        if (status == TextToSpeech.SUCCESS) {
+            tts?.language = Locale("bn", "BD")
+            tts?.setSpeechRate(1.05f)
+            tts?.setPitch(1.0f)
+            isReady = true
+            pendingText?.let { text ->
+                pendingText = null
+                speak(text)
+            }
+        } else {
+            isReady = false
         }
-        player = newPlayer
+    }
+
+    private fun resolveLocale(text: String): Locale {
+        val lower = text.lowercase()
+        val hasBangla = text.any { it.code in 0x0980..0x09FF }
+        val hasDevanagari = text.any { it.code in 0x0900..0x097F }
+        val hasArabicUrdu = text.any { it.code in 0x0600..0x06FF } ||
+            listOf(" ہے", " میں", " کیا", " آپ", " کا", " کی", " کے", " سلام", " گانا", " بھیجو").any { lower.contains(it) }
+        return when {
+            hasBangla -> Locale("bn", "BD")
+            hasArabicUrdu -> Locale("ur", "PK")
+            hasDevanagari -> Locale("hi", "IN")
+            else -> Locale.US
+        }
+    }
+
+    fun speak(text: String, onDone: (() -> Unit)? = null) {
+        val clean = text.trim()
+        if (clean.isEmpty()) {
+            onDone?.invoke()
+            return
+        }
+        mainHandler.post {
+            if (!isReady || tts == null) {
+                pendingText = clean
+                return@post
+            }
+            tts?.language = resolveLocale(clean)
+            tts?.speak(clean, TextToSpeech.QUEUE_FLUSH, null, "jarvis_eleven_compat_tts")
+            onDone?.invoke()
+        }
     }
 
     fun stop() {
         mainHandler.post {
-            releasePlayerInternal()
+            try {
+                tts?.stop()
+            } catch (_: Exception) {
+            }
+            pendingText = null
         }
     }
 
     fun release() {
-        stop()
-    }
-
-    private fun releasePlayerInternal() {
-        try {
-            player?.stop()
-            player?.release()
-        } catch (_: Exception) {
-        } finally {
-            player = null
+        mainHandler.post {
+            try {
+                tts?.stop()
+                tts?.shutdown()
+            } catch (_: Exception) {
+            }
+            tts = null
+            isReady = false
+            pendingText = null
         }
-    }
-
-    private companion object {
-        fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
-            .build()
     }
 }
