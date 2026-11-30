@@ -94,7 +94,6 @@ fun SettingsScreen(
     uiState: JarvisUiState,
     onBack: () -> Unit,
     onSelectModel: (String) -> Unit,
-    onSelectVoice: (VoiceOption) -> Unit,
     onToggleTtsFallback: (Boolean) -> Unit,
     onRequestPermissions: () -> Unit,
     onOpenAccessibilitySettings: () -> Unit
@@ -259,28 +258,6 @@ fun SettingsScreen(
                         AutoDiscoveryStatusIndicator(
                         )
 
-                        if (uiState.availableVoices.isNotEmpty()) {
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text(
-                                text = "ভয়েস সিলেক্ট করুন:",
-                                color = TextSecondary,
-                                fontSize = 12.sp
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                uiState.availableVoices.take(10).forEach { voice ->
-                                    SpringPillChip(
-                                        label = voice.name,
-                                        selected = voice.id == uiState.activeVoiceId,
-                                        accentColor = NeonEmerald,
-                                        onClick = { onSelectVoice(voice) }
-                                    )
-                                }
-                            }
-                        }
                     }
 
                     // 3. Glowing Gradient CTA Button
@@ -317,7 +294,6 @@ fun SettingsScreen(
                             }
                             Spacer(modifier = Modifier.width(8.dp))
                             Switch(
-                                checked = uiState.useAndroidTtsFallback,
                                 onCheckedChange = onToggleTtsFallback,
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = VoidBlack,
