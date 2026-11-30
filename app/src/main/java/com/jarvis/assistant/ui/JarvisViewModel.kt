@@ -2,6 +2,7 @@ package com.jarvis.assistant.ui
 
 import android.Manifest
 import android.app.Application
+import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
@@ -10,21 +11,16 @@ import com.jarvis.assistant.ai.AutoModelResolver
 import com.jarvis.assistant.ai.JarvisBrain
 import com.jarvis.assistant.ai.VoiceOption
 import com.jarvis.assistant.data.JarvisPreferences
+import com.jarvis.assistant.data.JarvisSettings
 import com.jarvis.assistant.service.JarvisAccessibilityService
+import com.jarvis.assistant.service.JarvisLiveService
 import com.jarvis.assistant.service.PhoneActionExecutor
-import com.jarvis.assistant.update.AppUpdateManager
-import com.jarvis.assistant.update.UpdateUiState
-import com.jarvis.assistant.service.JarvisLiveService
-import com.jarvis.assistant.update.AppUpdateManager
-import com.jarvis.assistant.update.UpdateUiState
-import com.jarvis.assistant.service.JarvisLiveService
 import com.jarvis.assistant.update.AppUpdateManager
 import com.jarvis.assistant.update.UpdateUiState
 import com.jarvis.assistant.voice.SpeechLanguage
 import com.jarvis.assistant.voice.SpeechOutputManager
 import com.jarvis.assistant.voice.VoiceInputManager
 import com.jarvis.assistant.voice.VoiceInputState
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,14 +48,19 @@ data class JarvisUiState(
     val hasCallPermission: Boolean = false,
     val geminiKeyInput: String = "",
     val hasGeminiKeySaved: Boolean = false,
-    val activeGeminiModel: String = "gemini-2.5-flash",
-    val availableGeminiModels: List<String> = emptyList(),
-    val activeVoiceId: String = "pNInz6obpgDQGcFmaJgB",
-    val activeVoiceName: String = "Adam",
+    val activeGeminiModel: String = JarvisSettings.DEFAULT_GEMINI_MODEL,
+    val availableGeminiModels: List<String> = AutoModelResolver.DEFAULT_FALLBACK_MODELS,
+    val elevenLabsApiKey: String = "",
+    val banglaVoiceId: String = JarvisSettings.DEFAULT_BANGLA_VOICE_ID,
+    val hindiVoiceId: String = JarvisSettings.DEFAULT_HINDI_VOICE_ID,
+    val urduVoiceId: String = JarvisSettings.DEFAULT_URDU_VOICE_ID,
+    val englishVoiceId: String = JarvisSettings.DEFAULT_ENGLISH_VOICE_ID,
+    val activeVoiceId: String = JarvisSettings.DEFAULT_BANGLA_VOICE_ID,
+    val activeVoiceName: String = "Bangla / Hindi / Urdu / English ElevenLabs",
     val availableVoices: List<VoiceOption> = emptyList(),
     val useAndroidTtsFallback: Boolean = true,
     val isResolvingConfig: Boolean = false,
-    val geminiStatusText: String = "",
+    val geminiStatusText: String = ""
 )
 
 class JarvisViewModel(application: Application) : AndroidViewModel(application) {
@@ -67,6 +68,7 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
     private val preferences = JarvisPreferences(appContext)
     private val modelResolver = AutoModelResolver()
     private val voiceInputManager = VoiceInputManager(appContext)
+    private val speechOutputManager = SpeechOutputManager(appContext)
 
     private val initialSettings = preferences.loadSettings()
 
@@ -86,7 +88,6 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
             hasGeminiKeySaved = initialSettings.geminiApiKey.isNotBlank(),
             activeGeminiModel = initialSettings.geminiModel,
             availableGeminiModels = initialSettings.availableModels,
-            useAndroidTtsFallback = initialSettings.useAndroidTtsFallback,
             elevenLabsApiKey = initialSettings.elevenLabsApiKey,
             banglaVoiceId = initialSettings.banglaVoiceId,
             hindiVoiceId = initialSettings.hindiVoiceId,
@@ -94,6 +95,7 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
             englishVoiceId = initialSettings.englishVoiceId,
             activeVoiceId = initialSettings.banglaVoiceId,
             activeVoiceName = "Bangla / Hindi / Urdu / English ElevenLabs",
+            useAndroidTtsFallback = initialSettings.useAndroidTtsFallback,
             geminiStatusText = if (initialSettings.geminiApiKey.isNotBlank()) {
                 "অটো-সিলেক্টেড লেটেস্ট মডেল: ${initialSettings.geminiModel}"
             } else {
@@ -189,7 +191,7 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         if (prompt.isEmpty()) return
 
         if (JarvisLiveService.isAlwaysOnActive.value) {
-            val intent = android.content.Intent(appContext, JarvisLiveService::class.java).apply {
+            val intent = Intent(appContext, JarvisLiveService::class.java).apply {
                 action = JarvisLiveService.ACTION_TEXT_COMMAND
                 putExtra(JarvisLiveService.EXTRA_COMMAND_TEXT, prompt)
             }
