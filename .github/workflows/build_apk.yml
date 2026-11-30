@@ -30,7 +30,7 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build Debug APK
-        run: gradle assembleDebug
+        run: gradle assembleDebug -PciRunNumber=${{ github.run_number }}
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -46,5 +46,5 @@ jobs:
         run: |
           gh release delete v0.1.0-debug --yes 2>/dev/null || true
           gh release create v0.1.0-debug app/build/outputs/apk/debug/app-debug.apk \
-            --title "Jarvis Assistant v1.1.0 (Auto-Update + Auto Latest Gemini)" \
-            --notes "Includes In-App Auto-Updater, automatic latest/highest Gemini model selection, Voice Code 10 system speech fallback, and animated Compose UI."
+            --title "Jarvis Assistant v1.1.${{ github.run_number }} (Persistent Signature + Auto-Update)" \
+            --notes "Signed with persistent keystore so future in-app updates install directly without signature conflicts."

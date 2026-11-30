@@ -4,6 +4,8 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
+val ciRunNumber = (project.findProperty("ciRunNumber") as String?)?.toIntOrNull() ?: 3
+
 android {
     namespace = "com.jarvis.assistant"
     compileSdk = 35
@@ -12,15 +14,28 @@ android {
         applicationId = "com.jarvis.assistant"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = ciRunNumber
+        versionName = "1.1.$ciRunNumber"
 
         buildConfigField("long", "BUILD_TIMESTAMP", "${System.currentTimeMillis()}L")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("persistent") {
+            storeFile = file("jarvis-signing.jks")
+            storePassword = "jarvis123456"
+            keyAlias = "jarvis_key"
+            keyPassword = "jarvis123456"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("persistent")
+        }
         release {
+            signingConfig = signingConfigs.getByName("persistent")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
