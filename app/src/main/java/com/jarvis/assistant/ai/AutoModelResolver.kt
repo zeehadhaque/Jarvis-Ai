@@ -34,8 +34,8 @@ class AutoModelResolver {
             val url = URL("https://generativelanguage.googleapis.com/v1beta/models?key=$cleanKey")
             val conn = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
-                connectTimeout = 15000
-                readTimeout = 15000
+                connectTimeout = 8000
+                readTimeout = 8000
             }
 
             val code = conn.responseCode
@@ -45,18 +45,12 @@ class AutoModelResolver {
 
             if (code !in 200..299) {
                 val msg = extractErrorMessage(bodyStr).ifBlank { "HTTP $code: API Key যাচাই ব্যর্থ হয়েছে" }
-                return@withContext ResolvedGeminiConfig(
-                    isValid = false,
-                    errorMessage = msg
-                )
+                return@withContext ResolvedGeminiConfig(isValid = false, errorMessage = msg)
             }
 
             val json = JSONObject(bodyStr)
             val modelsArray = json.optJSONArray("models")
-                ?: return@withContext ResolvedGeminiConfig(
-                    isValid = false,
-                    errorMessage = "কোনো Gemini মডেল পাওয়া যায়নি"
-                )
+                ?: return@withContext ResolvedGeminiConfig(isValid = false, errorMessage = "কোনো Gemini মডেল পাওয়া যায়নি")
 
             val validTextModels = mutableListOf<String>()
             for (i in 0 until modelsArray.length()) {
@@ -84,27 +78,25 @@ class AutoModelResolver {
                 )
             }
 
-            // Sort dynamically from highest/latest version & capability down
+            // Rank by version first, then speed tier (flash / flash-lite ahead of heavy pro) for fast voice reply
             val rankedModels = validTextModels
                 .distinct()
                 .sortedWith(
                     compareByDescending<String> { extractVersionScore(it) }
-                        .thenByDescending { capabilityTierScore(it) }
+                        .thenByDescending { speedTierScore(it) }
                         .thenBy { if (it.contains("exp") || it.contains("preview")) 1 else 0 }
                 )
 
-            // Probe top candidates so we pick the highest/latest model that actively succeeds on this API key
-            val verifiedWorkingModel = rankedModels.take(5).firstOrNull { candidate ->
+            val fastestWorking = rankedModels.take(3).firstOrNull { candidate ->
                 probeModelGeneratesText(cleanKey, candidate)
-            } ?: rankedModels.firstOrNull { it.contains("flash", ignoreCase = true) }
-              ?: rankedModels.first()
+            } ?: rankedModels.first()
 
-            val orderedFallbacks = (listOf(verifiedWorkingModel) + rankedModels).distinct()
+            val compactList = (listOf(fastestWorking) + rankedModels).distinct().take(3)
 
             ResolvedGeminiConfig(
                 isValid = true,
-                selectedModel = verifiedWorkingModel,
-                availableModels = orderedFallbacks
+                selectedModel = fastestWorking,
+                availableModels = compactList
             )
         } catch (e: Exception) {
             ResolvedGeminiConfig(
@@ -121,17 +113,14 @@ class AutoModelResolver {
                 requestMethod = "POST"
                 setRequestProperty("Content-Type", "application/json; charset=utf-8")
                 doOutput = true
-                connectTimeout = 8000
-                readTimeout = 8000
+                connectTimeout = 5000
+                readTimeout = 5000
             }
             val payload = JSONObject().apply {
                 put(
                     "contents",
                     JSONArray().put(
-                        JSONObject().put(
-                            "parts",
-                            JSONArray().put(JSONObject().put("text", "OK"))
-                        )
+                        JSONObject().put("parts", JSONArray().put(JSONObject().put("text", "hi")))
                     )
                 )
                 put("generationConfig", JSONObject().put("maxOutputTokens", 4))
@@ -156,20 +145,9 @@ class AutoModelResolver {
 
     companion object {
         private val EXCLUDED_KEYWORDS = listOf(
-            "tts",
-            "audio",
-            "image",
-            "vision",
-            "embedding",
-            "aqa",
-            "bisect",
-            "robotics",
-            "computer-use",
-            "deep-research",
-            "veo",
-            "imagen",
-            "learnlm",
-            "gemma"
+            "tts", "audio", "image", "vision", "embedding", "aqa",
+            "bisect", "robotics", "computer-use", "deep-research",
+            "veo", "imagen", "learnlm", "gemma"
         )
 
         fun isValidTextChatModel(modelName: String): Boolean {
@@ -186,12 +164,12 @@ class AutoModelResolver {
             return major * 100 + minor
         }
 
-        private fun capabilityTierScore(modelName: String): Int {
+        private fun speedTierScore(modelName: String): Int {
             val lower = modelName.lowercase()
             return when {
-                lower.contains("pro") -> 30
-                lower.contains("flash") && !lower.contains("lite") -> 20
-                lower.contains("flash-lite") || lower.contains("lite") -> 10
+                lower.contains("flash-lite") || lower.contains("lite") -> 30
+                lower.contains("flash") -> 25
+                lower.contains("pro") -> 10
                 else -> 5
             }
         }

@@ -36,30 +36,21 @@ class JarvisBrain(
     private val conversationHistory = ArrayDeque<Pair<String, String>>()
 
     private val systemInstruction = """
-        You are JARVIS, an always-on AI voice assistant with full A-to-Z control over the user's Android phone.
-        Understand and reply naturally in the exact language the user speaks (Bangla, Hindi, Urdu, or English).
-        Keep replies short, natural, and conversational so voice responses sound fast and human-like.
-        Always respond ONLY in valid JSON format with two keys:
-        1. "reply": Short spoken confirmation or answer in the user's language.
-        2. "action": A JSON object for phone control, or null if just chatting.
-
-        Supported A-to-Z actions:
-        - {"type": "OPEN_APP", "package_or_name": "YouTube"}
-        - {"type": "CALL", "number": "Abbu or 017XXXXXXXX", "sim": 1} // sim: 1, 2, or 0
-        - {"type": "YOUTUBE_PLAY", "query": "song or video name"}
-        - {"type": "WHATSAPP_SEND", "contact": "Name or number", "message": "text"}
-        - {"type": "CLICK_TEXT", "target": "exact visible button or text on screen"}
-        - {"type": "TYPE_TEXT", "text": "text to type into focused box", "submit": true}
-        - {"type": "TAP_XY", "x_percent": 50, "y_percent": 50}
-        - {"type": "SCROLL", "direction": "DOWN"} // UP, DOWN, LEFT, RIGHT
-        - {"type": "HOME"}
-        - {"type": "BACK"}
-        - {"type": "RECENTS"}
-        - {"type": "NOTIFICATIONS"}
-        - {"type": "QUICK_SETTINGS"}
-        - {"type": "LOCK_SCREEN"}
-        - {"type": "OPEN_SETTINGS", "section": "WIFI"} // WIFI, BLUETOOTH, DISPLAY, SOUND, BATTERY, GENERAL
-        - {"type": "TORCH", "state": "ON"} // ON or OFF
+        You are JARVIS, a fast voice assistant controlling an Android phone.
+        Reply briefly and naturally in the user's language (Bangla, Hindi, Urdu, or English).
+        Output ONLY valid JSON: {"reply":"short spoken text","action":null_or_action_obj}.
+        Actions:
+        - {"type":"OPEN_APP","package_or_name":"YouTube"}
+        - {"type":"CALL","number":"Name or 017XXXXXXXX","sim":1}
+        - {"type":"YOUTUBE_PLAY","query":"song name"}
+        - {"type":"WHATSAPP_SEND","contact":"Name","message":"text"}
+        - {"type":"CLICK_TEXT","target":"text"}
+        - {"type":"TYPE_TEXT","text":"text","submit":true}
+        - {"type":"TAP_XY","x_percent":50,"y_percent":50}
+        - {"type":"SCROLL","direction":"DOWN"}
+        - {"type":"HOME"} / {"type":"BACK"} / {"type":"RECENTS"} / {"type":"NOTIFICATIONS"}
+        - {"type":"OPEN_SETTINGS","section":"WIFI"}
+        - {"type":"TORCH","state":"ON"}
     """.trimIndent()
 
     fun updateConfig(
@@ -80,25 +71,29 @@ class JarvisBrain(
     suspend fun processCommand(userPrompt: String): JarvisBrainResult = withContext(Dispatchers.IO) {
         val cleanPrompt = userPrompt.trim()
         if (cleanPrompt.isEmpty()) {
-            return@withContext JarvisBrainResult("কিছু একটা বলুন বা লিখুন।", isError = true)
+            return@withContext JarvisBrainResult("কিছু একটা বলুন।", isError = true)
         }
 
         val currentKey = geminiApiKey
         if (currentKey.isEmpty()) {
             return@withContext JarvisBrainResult(
-                replyText = "প্রথমে Settings থেকে আপনার Gemini API Key সেট করুন।",
+                replyText = "প্রথমে Settings থেকে Gemini API Key সেট করুন।",
                 isError = true
             )
         }
 
-        val screenContext = JarvisAccessibilityService.instance?.getScreenSummary().orEmpty()
+        val needsScreen = isScreenOrAppCommand(cleanPrompt)
+        val screenContext = if (needsScreen) {
+            JarvisAccessibilityService.instance?.getScreenSummary().orEmpty()
+        } else ""
+
         val enrichedPrompt = if (screenContext.isNotBlank()) {
-            "[Current Screen Elements: $screenContext]\nUser Voice Command: $cleanPrompt"
+            "[Screen: $screenContext]\nCommand: $cleanPrompt"
         } else {
             cleanPrompt
         }
 
-        val modelsToTry = fallbackModels
+        val modelsToTry = fallbackModels.take(3)
         val requestJson = buildRequestJson(enrichedPrompt)
         val bodyBytes = requestJson.toString().toByteArray(Charsets.UTF_8)
         val mediaType = "application/json; charset=utf-8".toMediaType()
@@ -143,9 +138,19 @@ class JarvisBrain(
         }
 
         JarvisBrainResult(
-            replyText = "মডেল থেকে উত্তর পাওয়া যায়নি। Settings-এ গিয়ে Save & Auto-Configure চাপুন।",
+            replyText = "সার্ভার থেকে দ্রুত উত্তর পাওয়া যায়নি, আবার বলুন।",
             isError = true
         )
+    }
+
+    private fun isScreenOrAppCommand(prompt: String): Boolean {
+        val p = prompt.lowercase()
+        val keywords = listOf(
+            "ক্লিক", "স্ক্রল", "খোলো", "ওপেন", "কল", "মেসেজ", "পাঠাও", "লিখো", "টাইপ",
+            "ব্যাক", "হোম", "ফ্ল্যাশ", "সেটিংস", "ইউটিউব", "হোয়াটসঅ্যাপ",
+            "click", "scroll", "open", "call", "send", "type", "back", "home", "torch"
+        )
+        return keywords.any { p.contains(it) }
     }
 
     private fun buildRequestJson(promptWithScreen: String): JSONObject {
@@ -180,6 +185,7 @@ class JarvisBrain(
                 "generationConfig",
                 JSONObject().apply {
                     put("response_mime_type", "application/json")
+                    put("temperature", 0.3)
                 }
             )
         }
@@ -196,7 +202,7 @@ class JarvisBrain(
     }
 
     companion object {
-        private const val MAX_HISTORY_ENTRIES = 12
+        private const val MAX_HISTORY_ENTRIES = 6
 
         val DEFAULT_FALLBACK_MODELS = listOf(
             "gemini-2.5-flash",
@@ -218,12 +224,12 @@ class JarvisBrain(
                 .filter { it.isNotBlank() && AutoModelResolver.isValidTextChatModel(it) }
                 .forEach { ordered.add(it) }
             DEFAULT_FALLBACK_MODELS.forEach { ordered.add(it) }
-            return ordered.toList()
+            return ordered.take(3).toList()
         }
 
         private fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
-            .connectTimeout(20, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
+            .connectTimeout(8, TimeUnit.SECONDS)
+            .readTimeout(12, TimeUnit.SECONDS)
             .build()
 
         internal fun parseGeminiResponse(resBody: String): JarvisBrainResult {
@@ -231,7 +237,7 @@ class JarvisBrain(
                 val json = JSONObject(resBody)
                 val candidates = json.optJSONArray("candidates")
                 if (candidates == null || candidates.length() == 0) {
-                    return JarvisBrainResult(replyText = "মডেল থেকে কোনো উত্তর পাওয়া যায়নি।", isError = true)
+                    return JarvisBrainResult(replyText = "কোনো উত্তর পাওয়া যায়নি।", isError = true)
                 }
 
                 val textResponse = candidates

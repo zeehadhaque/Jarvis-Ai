@@ -38,6 +38,7 @@ class VoiceInputManager(context: Context) {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var speechRecognizer: SpeechRecognizer? = null
     private var hasDeliveredResult = false
+    private var code10Retries = 0
 
     private val _state = MutableStateFlow(
         VoiceInputState(isAvailable = SpeechRecognizer.isRecognitionAvailable(appContext))
@@ -49,38 +50,22 @@ class VoiceInputManager(context: Context) {
         _state.update { it.copy(isAvailable = available) }
     }
 
-    fun buildSpeechDialogIntent(languageTag: String): Intent {
-        return Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(
-                RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
-            )
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, languageTag)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, languageTag)
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "JARVIS শুনছে... কথা বলুন")
-        }
+    fun startListening(languageTag: String, onFinalResult: (String) -> Unit) {
+        code10Retries = 0
+        launchRecognizer(languageTag, onFinalResult)
     }
 
-    fun reportFallbackUnavailable() {
-        _state.update {
-            it.copy(
-                isListening = false,
-                rmsNormalized = 0f,
-                errorMessage = "ফোনে Google Voice Search বন্ধ আছে; Settings > Apps > Google চালু করুন।"
-            )
-        }
-    }
-
-    fun startListening(
-        languageTag: String,
-        onFallbackToSystemDialog: () -> Unit = {},
-        onFinalResult: (String) -> Unit
-    ) {
+    private fun launchRecognizer(languageTag: String, onFinalResult: (String) -> Unit) {
         mainHandler.post {
             val available = SpeechRecognizer.isRecognitionAvailable(appContext)
             if (!available) {
-                _state.update { it.copy(isListening = false, errorMessage = null) }
-                onFallbackToSystemDialog()
+                _state.update {
+                    it.copy(
+                        isAvailable = false,
+                        isListening = false,
+                        errorMessage = "ভয়েস সার্ভিস চালু নেই।"
+                    )
+                }
                 return@post
             }
 
@@ -90,13 +75,16 @@ class VoiceInputManager(context: Context) {
             val recognizer = try {
                 SpeechRecognizer.createSpeechRecognizer(appContext)
             } catch (_: Exception) {
-                onFallbackToSystemDialog()
+                _state.update {
+                    it.copy(isListening = false, errorMessage = "ভয়েস রিকগনাইজার শুরু করা যায়নি।")
+                }
                 return@post
             }
             speechRecognizer = recognizer
 
             recognizer.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) {
+                    code10Retries = 0
                     _state.update {
                         it.copy(
                             isAvailable = true,
@@ -123,24 +111,12 @@ class VoiceInputManager(context: Context) {
 
                 override fun onError(error: Int) {
                     if (hasDeliveredResult) return
-                    // Code 5 (CLIENT), 9 (INSUFFICIENT_PERMISSIONS), 10 (TOO_MANY_REQUESTS),
-                    // 11 (SERVER_DISCONNECTED), 12/13 (LANGUAGE_NOT_SUPPORTED/UNAVAILABLE):
-                    // automatically fall back to native Android speech dialog
-                    if (error == SpeechRecognizer.ERROR_CLIENT ||
-                        error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ||
-                        error == 10 ||
-                        error == 11 ||
-                        error == 12 ||
-                        error == 13
-                    ) {
-                        _state.update {
-                            it.copy(
-                                isListening = false,
-                                rmsNormalized = 0f,
-                                errorMessage = null
-                            )
-                        }
-                        onFallbackToSystemDialog()
+                    // Retry silently without opening any external Google popup dialog
+                    if (error == 10 && code10Retries < 2) {
+                        code10Retries++
+                        mainHandler.postDelayed({
+                            launchRecognizer(languageTag, onFinalResult)
+                        }, 250L)
                         return
                     }
 
@@ -192,6 +168,7 @@ class VoiceInputManager(context: Context) {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, languageTag)
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                putExtra("android.speech.extra.DICTATION_MODE", true)
             }
 
             _state.update {
@@ -202,12 +179,19 @@ class VoiceInputManager(context: Context) {
                     errorMessage = null
                 )
             }
-            recognizer.startListening(intent)
+            try {
+                recognizer.startListening(intent)
+            } catch (_: Exception) {
+                _state.update {
+                    it.copy(isListening = false, errorMessage = "ভয়েস লিসেনিং শুরু করা যায়নি।")
+                }
+            }
         }
     }
 
     fun stopListening() {
         mainHandler.post {
+            code10Retries = 2
             speechRecognizer?.stopListening()
             _state.update { it.copy(isListening = false, rmsNormalized = 0f) }
         }
@@ -235,11 +219,13 @@ class VoiceInputManager(context: Context) {
 
     private fun mapSpeechError(error: Int): String = when (error) {
         SpeechRecognizer.ERROR_AUDIO -> "অডিও রেকর্ড করতে সমস্যা হয়েছে।"
+        SpeechRecognizer.ERROR_CLIENT -> "ভয়েস রিকগনিশন বাতিল হয়েছে।"
+        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "মাইক্রোফোন পারমিশন দিন।"
         SpeechRecognizer.ERROR_NETWORK,
-        SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "ভয়েস রিকগনিশনের জন্য ইন্টারনেট কানেকশন প্রয়োজন।"
-        SpeechRecognizer.ERROR_NO_MATCH -> "কথা স্পষ্ট বোঝা যায়নি, আবার চেষ্টা করুন।"
-        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "স্পিচ সার্ভিস ব্যস্ত আছে, এক মুহূর্ত পরে চেষ্টা করুন।"
-        SpeechRecognizer.ERROR_SERVER -> "Google Speech সার্ভারে সাময়িক সমস্যা হয়েছে।"
+        SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "ইন্টারনেট কানেকশন চেক করুন।"
+        SpeechRecognizer.ERROR_NO_MATCH -> "কথা স্পষ্ট বোঝা যায়নি, আবার বলুন।"
+        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "স্পিচ সার্ভিস ব্যস্ত, আবার বলুন।"
+        SpeechRecognizer.ERROR_SERVER -> "স্পিচ সার্ভারে সাময়িক সমস্যা হয়েছে।"
         SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "কোনো কথা শোনা যায়নি।"
         else -> "ভয়েস ইনপুট এরর (Code: $error)।"
     }
