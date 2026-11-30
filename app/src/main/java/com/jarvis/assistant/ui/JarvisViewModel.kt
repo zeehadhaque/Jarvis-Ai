@@ -14,6 +14,9 @@ import com.jarvis.assistant.service.JarvisAccessibilityService
 import com.jarvis.assistant.service.PhoneActionExecutor
 import com.jarvis.assistant.update.AppUpdateManager
 import com.jarvis.assistant.update.UpdateUiState
+import com.jarvis.assistant.service.JarvisLiveService
+import com.jarvis.assistant.update.AppUpdateManager
+import com.jarvis.assistant.update.UpdateUiState
 import com.jarvis.assistant.voice.SpeechLanguage
 import com.jarvis.assistant.voice.SpeechOutputManager
 import com.jarvis.assistant.voice.VoiceInputManager
@@ -72,8 +75,6 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
 
     private val speechOutputManager = SpeechOutputManager(
         context = appContext,
-    )
-
 
     private val appUpdateManager = AppUpdateManager(appContext)
     val updateState: StateFlow<UpdateUiState> = appUpdateManager.state
@@ -94,33 +95,34 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         )
     )
     val uiState: StateFlow<JarvisUiState> = _uiState.asStateFlow()
-    val voiceInputState: StateFlow<VoiceInputState> = voiceInputManager.state
-    val isSpeaking: StateFlow<Boolean> = speechOutputManager.isSpeaking
+    val voiceInputState: StateFlow<VoiceInputState> = JarvisLiveService.voiceState
+    val isSpeaking: StateFlow<Boolean> = JarvisLiveService.isSpeaking
+    val isAlwaysOnActive: StateFlow<Boolean> = JarvisLiveService.isAlwaysOnActive
 
     init {
-        speechOutputManager.updateConfig(
-            allowFallback = initialSettings.useAndroidTtsFallback
-        )
         refreshSystemPermissions()
+        viewModelScope.launch {
+            JarvisLiveService.messages.collect { sharedMsgs ->
+                _uiState.update { it.copy(messages = sharedMsgs) }
+            }
+        }
+        viewModelScope.launch {
+            JarvisLiveService.isProcessing.collect { busy ->
+                _uiState.update { it.copy(isProcessingCommand = busy) }
+            }
+        }
         viewModelScope.launch {
             appUpdateManager.checkForUpdates(silent = true)
         }
     }
 
     fun checkForAppUpdates() {
-        viewModelScope.launch {
-            appUpdateManager.checkForUpdates(silent = false)
-        }
+        viewModelScope.launch { appUpdateManager.checkForUpdates(silent = false) }
     }
 
     fun triggerAutoUpdate() {
-        viewModelScope.launch {
-            appUpdateManager.downloadAndInstallUpdate()
-        }
+        viewModelScope.launch { appUpdateManager.downloadAndInstallUpdate() }
     }
-
-    fun buildSpeechDialogIntent() =
-        voiceInputManager.buildSpeechDialogIntent(_uiState.value.selectedLanguage.tag)
 
     fun refreshSystemPermissions() {
         val micGranted = ContextCompat.checkSelfPermission(
@@ -134,7 +136,6 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         ) == PackageManager.PERMISSION_GRANTED
 
         val accessibilityActive = JarvisAccessibilityService.isServiceEnabled(appContext)
-        voiceInputManager.refreshAvailability()
 
         _uiState.update {
             it.copy(
@@ -150,31 +151,19 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update { it.copy(selectedLanguage = language) }
     }
 
-    fun toggleVoiceListening(
-        onRequestMicPermission: () -> Unit,
-        onFallbackToSystemDialog: () -> Unit = {}
-    ) {
+    fun toggleVoiceListening(onRequestMicPermission: () -> Unit) {
         refreshSystemPermissions()
         if (!_uiState.value.hasMicPermission) {
             onRequestMicPermission()
             return
         }
 
-        if (voiceInputState.value.isListening) {
-            voiceInputManager.stopListening()
-            return
-        }
-
-        speechOutputManager.stop()
-        voiceInputManager.startListening(
-            languageTag = _uiState.value.selectedLanguage.tag,
-            onFallbackToSystemDialog = onFallbackToSystemDialog
-        ) { transcript ->
-            submitCommand(transcript)
+        if (JarvisLiveService.isAlwaysOnActive.value) {
+            JarvisLiveService.stop(appContext)
+        } else {
+            JarvisLiveService.start(appContext)
         }
     }
-
-    fun reportSpeechFallbackUnavailable() = voiceInputManager.reportFallbackUnavailable()
 
     fun clearVoiceError() {
         voiceInputManager.clearError()
@@ -182,14 +171,20 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
 
     fun submitCommand(rawPrompt: String) {
         val prompt = rawPrompt.trim()
-        if (prompt.isEmpty() || _uiState.value.isProcessingCommand) return
+        if (prompt.isEmpty()) return
+
+        if (JarvisLiveService.isAlwaysOnActive.value) {
+            val intent = android.content.Intent(appContext, JarvisLiveService::class.java).apply {
+                action = JarvisLiveService.ACTION_TEXT_COMMAND
+                putExtra(JarvisLiveService.EXTRA_COMMAND_TEXT, prompt)
+            }
+            appContext.startService(intent)
+            return
+        }
 
         val userMessage = ChatMessage(isUser = true, text = prompt)
         _uiState.update {
-            it.copy(
-                messages = it.messages + userMessage,
-                isProcessingCommand = true
-            )
+            it.copy(messages = it.messages + userMessage, isProcessingCommand = true)
         }
 
         viewModelScope.launch {
@@ -208,10 +203,7 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
                         usedModel = brainResult.usedModel
                     )
                     _uiState.update {
-                        it.copy(
-                            messages = it.messages + assistantMessage,
-                            isProcessingCommand = false
-                        )
+                        it.copy(messages = it.messages + assistantMessage, isProcessingCommand = false)
                     }
                 }
             } else {
@@ -221,10 +213,7 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
                     usedModel = brainResult.usedModel
                 )
                 _uiState.update {
-                    it.copy(
-                        messages = it.messages + assistantMessage,
-                        isProcessingCommand = false
-                    )
+                    it.copy(messages = it.messages + assistantMessage, isProcessingCommand = false)
                 }
             }
 
@@ -238,6 +227,7 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
 
     fun clearChat() {
         jarvisBrain.clearHistory()
+        JarvisLiveService.clearSharedMessages()
         _uiState.update { it.copy(messages = emptyList()) }
     }
 
@@ -270,11 +260,8 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
                     autoSelectedModel = geminiConfig.selectedModel,
                     discoveredModels = geminiConfig.availableModels
                 )
+                JarvisLiveService.reloadConfig(appContext)
             }
-
-            speechOutputManager.updateConfig(
-                allowFallback = _uiState.value.useAndroidTtsFallback
-            )
 
             _uiState.update { state ->
                 state.copy(
@@ -299,35 +286,18 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
             autoSelectedModel = model,
             discoveredModels = _uiState.value.availableGeminiModels
         )
+        JarvisLiveService.reloadConfig(appContext)
         _uiState.update {
-            it.copy(
-                activeGeminiModel = model,
-                geminiStatusText = "অটো-সিলেক্টেড মডেল: $model"
-            )
+            it.copy(activeGeminiModel = model, geminiStatusText = "অটো-সিলেক্টেড মডেল: $model")
         }
     }
 
     fun selectElevenVoice(voice: VoiceOption) {
-        val state = _uiState.value
-        speechOutputManager.updateConfig(
-            voiceId = voice.id,
-            allowFallback = state.useAndroidTtsFallback
-        )
-        _uiState.update {
-            it.copy(
-                activeVoiceId = voice.id,
-                activeVoiceName = voice.name
-            )
-        }
+        _uiState.update { it.copy(activeVoiceId = voice.id, activeVoiceName = voice.name) }
     }
 
     fun setAndroidTtsFallback(enabled: Boolean) {
         preferences.saveTtsFallback(enabled)
-        val state = _uiState.value
-        speechOutputManager.updateConfig(
-            voiceId = state.activeVoiceId,
-            allowFallback = enabled
-        )
         _uiState.update { it.copy(useAndroidTtsFallback = enabled) }
     }
 

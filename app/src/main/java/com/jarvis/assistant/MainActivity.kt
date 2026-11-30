@@ -1,9 +1,8 @@
 package com.jarvis.assistant
 
 import android.Manifest
-import android.app.Activity
+import android.os.Build
 import android.os.Bundle
-import android.speech.RecognizerIntent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -57,6 +56,7 @@ class MainActivity : ComponentActivity() {
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
                 val voiceState by viewModel.voiceInputState.collectAsStateWithLifecycle()
                 val isSpeaking by viewModel.isSpeaking.collectAsStateWithLifecycle()
+                val isAlwaysOnActive by viewModel.isAlwaysOnActive.collectAsStateWithLifecycle()
                 val updateState by viewModel.updateState.collectAsStateWithLifecycle()
                 var showSettings by rememberSaveable { mutableStateOf(false) }
 
@@ -66,29 +66,26 @@ class MainActivity : ComponentActivity() {
                     viewModel.refreshSystemPermissions()
                 }
 
-                val speechDialogLauncher = rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.StartActivityForResult()
-                ) { result ->
-                    if (result.resultCode == Activity.RESULT_OK) {
-                        val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-                        val spokenText = matches?.firstOrNull()?.trim().orEmpty()
-                        if (spokenText.isNotEmpty()) {
-                            viewModel.submitCommand(spokenText)
-                        }
-                    }
-                }
-
                 val requestPermissions = {
-                    permissionLauncher.launch(
-                        arrayOf(
-                            Manifest.permission.RECORD_AUDIO,
-                            Manifest.permission.CALL_PHONE
-                        )
+                    val perms = mutableListOf(
+                        Manifest.permission.RECORD_AUDIO,
+                        Manifest.permission.CALL_PHONE,
+                        Manifest.permission.READ_CONTACTS
                     )
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        perms.add(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                    permissionLauncher.launch(perms.toTypedArray())
                 }
 
                 LaunchedEffect(Unit) {
                     viewModel.refreshSystemPermissions()
+                }
+
+                val effectiveVoiceState = if (isAlwaysOnActive) {
+                    voiceState.copy(isListening = true)
+                } else {
+                    voiceState
                 }
 
                 if (showSettings) {
@@ -109,20 +106,11 @@ class MainActivity : ComponentActivity() {
                     Box(modifier = Modifier.fillMaxSize()) {
                         MainScreen(
                             uiState = uiState,
-                            voiceState = voiceState,
+                            voiceState = effectiveVoiceState,
                             isSpeaking = isSpeaking,
                             onSelectLanguage = viewModel::selectLanguage,
                             onMicClick = {
-                                viewModel.toggleVoiceListening(
-                                    onRequestMicPermission = requestPermissions,
-                                    onFallbackToSystemDialog = {
-                                        try {
-                                            speechDialogLauncher.launch(viewModel.buildSpeechDialogIntent())
-                                        } catch (_: Exception) {
-                                            viewModel.reportSpeechFallbackUnavailable()
-                                        }
-                                    }
-                                )
+                                viewModel.toggleVoiceListening(onRequestMicPermission = requestPermissions)
                             },
                             onSendText = viewModel::submitCommand,
                             onStopSpeaking = viewModel::stopSpeaking,

@@ -1,5 +1,6 @@
 package com.jarvis.assistant.ai
 
+import com.jarvis.assistant.service.JarvisAccessibilityService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -35,22 +36,30 @@ class JarvisBrain(
     private val conversationHistory = ArrayDeque<Pair<String, String>>()
 
     private val systemInstruction = """
-        You are JARVIS, an advanced AI assistant controlling the user's Android phone.
-        You must understand and reply naturally in the exact language the user speaks (Bangla, Hindi, Urdu, or English).
+        You are JARVIS, an always-on AI voice assistant with full A-to-Z control over the user's Android phone.
+        Understand and reply naturally in the exact language the user speaks (Bangla, Hindi, Urdu, or English).
+        Keep replies short, natural, and conversational so voice responses sound fast and human-like.
         Always respond ONLY in valid JSON format with two keys:
-        1. "reply": What you will speak back to the user (natural, concise, human-like).
-        2. "action": A JSON object specifying phone control, or null if just chatting.
+        1. "reply": Short spoken confirmation or answer in the user's language.
+        2. "action": A JSON object for phone control, or null if just chatting.
 
-        Supported actions:
-        - {"type": "OPEN_APP", "package_or_name": "WhatsApp"}
-        - {"type": "CALL", "number": "017XXXXXXXX", "sim": 1}
-        - {"type": "YOUTUBE_PLAY", "query": "song name"}
-        - {"type": "WHATSAPP_SEND", "contact": "Name", "message": "Hello"}
-        - {"type": "CLICK_TEXT", "target": "Send"}
-        - {"type": "SCROLL", "direction": "DOWN"}
+        Supported A-to-Z actions:
+        - {"type": "OPEN_APP", "package_or_name": "YouTube"}
+        - {"type": "CALL", "number": "Abbu or 017XXXXXXXX", "sim": 1} // sim: 1, 2, or 0
+        - {"type": "YOUTUBE_PLAY", "query": "song or video name"}
+        - {"type": "WHATSAPP_SEND", "contact": "Name or number", "message": "text"}
+        - {"type": "CLICK_TEXT", "target": "exact visible button or text on screen"}
+        - {"type": "TYPE_TEXT", "text": "text to type into focused box", "submit": true}
+        - {"type": "TAP_XY", "x_percent": 50, "y_percent": 50}
+        - {"type": "SCROLL", "direction": "DOWN"} // UP, DOWN, LEFT, RIGHT
         - {"type": "HOME"}
         - {"type": "BACK"}
-        - {"type": "TORCH", "state": "ON"}
+        - {"type": "RECENTS"}
+        - {"type": "NOTIFICATIONS"}
+        - {"type": "QUICK_SETTINGS"}
+        - {"type": "LOCK_SCREEN"}
+        - {"type": "OPEN_SETTINGS", "section": "WIFI"} // WIFI, BLUETOOTH, DISPLAY, SOUND, BATTERY, GENERAL
+        - {"type": "TORCH", "state": "ON"} // ON or OFF
     """.trimIndent()
 
     fun updateConfig(
@@ -82,8 +91,15 @@ class JarvisBrain(
             )
         }
 
+        val screenContext = JarvisAccessibilityService.instance?.getScreenSummary().orEmpty()
+        val enrichedPrompt = if (screenContext.isNotBlank()) {
+            "[Current Screen Elements: $screenContext]\nUser Voice Command: $cleanPrompt"
+        } else {
+            cleanPrompt
+        }
+
         val modelsToTry = fallbackModels
-        val requestJson = buildRequestJson(cleanPrompt)
+        val requestJson = buildRequestJson(enrichedPrompt)
         val bodyBytes = requestJson.toString().toByteArray(Charsets.UTF_8)
         val mediaType = "application/json; charset=utf-8".toMediaType()
 
@@ -97,7 +113,6 @@ class JarvisBrain(
 
             try {
                 client.newCall(request).execute().use { response ->
-                    // 503 (Overloaded), 429 (Quota), 404 (Unavailable), or 400 (Unsupported modality/preview): try next model
                     if (response.code == 503 || response.code == 429 || response.code == 404 || response.code == 400) {
                         return@use
                     }
@@ -124,17 +139,16 @@ class JarvisBrain(
                     return@withContext parsedResult
                 }
             } catch (_: IOException) {
-                // Try next fallback model on network hiccup
             }
         }
 
         JarvisBrainResult(
-            replyText = "মডেল থেকে উত্তর পাওয়া যায়নি। Settings-এ গিয়ে Save & Auto-Configure আবার চাপুন।",
+            replyText = "মডেল থেকে উত্তর পাওয়া যায়নি। Settings-এ গিয়ে Save & Auto-Configure চাপুন।",
             isError = true
         )
     }
 
-    private fun buildRequestJson(cleanPrompt: String): JSONObject {
+    private fun buildRequestJson(promptWithScreen: String): JSONObject {
         val contentsArray = synchronized(historyLock) {
             JSONArray().apply {
                 for ((role, text) in conversationHistory) {
@@ -148,7 +162,7 @@ class JarvisBrain(
                 put(
                     JSONObject().apply {
                         put("role", "user")
-                        put("parts", JSONArray().put(JSONObject().put("text", cleanPrompt)))
+                        put("parts", JSONArray().put(JSONObject().put("text", promptWithScreen)))
                     }
                 )
             }
@@ -217,15 +231,7 @@ class JarvisBrain(
                 val json = JSONObject(resBody)
                 val candidates = json.optJSONArray("candidates")
                 if (candidates == null || candidates.length() == 0) {
-                    val blockReason = json.optJSONObject("promptFeedback")
-                        ?.optString("blockReason")
-                        .orEmpty()
-                    val msg = if (blockReason.isNotBlank()) {
-                        "অনুরোধটি ব্লক করা হয়েছে ($blockReason)।"
-                    } else {
-                        "মডেল থেকে কোনো উত্তর পাওয়া যায়নি।"
-                    }
-                    return JarvisBrainResult(replyText = msg, isError = true)
+                    return JarvisBrainResult(replyText = "মডেল থেকে কোনো উত্তর পাওয়া যায়নি।", isError = true)
                 }
 
                 val textResponse = candidates
@@ -254,10 +260,7 @@ class JarvisBrain(
                     rawModelText = cleaned
                 )
             } catch (_: Exception) {
-                JarvisBrainResult(
-                    replyText = "কমান্ডটি বুঝতে পারিনি।",
-                    isError = true
-                )
+                JarvisBrainResult(replyText = "কমান্ডটি বুঝতে পারিনি।", isError = true)
             }
         }
 
