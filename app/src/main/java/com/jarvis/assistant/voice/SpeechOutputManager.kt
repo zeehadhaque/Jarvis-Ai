@@ -5,117 +5,125 @@ import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.util.Log
+import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.util.Locale
-import java.util.UUID
 
-class SpeechOutputManager(
-    context: Context,
-    initialVoiceId: String = "pNInz6obpgDQGcFmaJgB",
-) {
-    private val appContext = context.applicationContext
+class SpeechOutputManager(context: Context) {
+    private val appContext: Context = context.applicationContext
     private val mainHandler = Handler(Looper.getMainLooper())
-        context = appContext,
-        initialVoiceId = initialVoiceId,
-        initialModelId = initialModelId
-    )
-
-    private var androidTts: TextToSpeech? = null
-    @Volatile
-    private var isAndroidTtsReady = false
-
-    @Volatile
-    private var useAndroidFallback = true
 
     private val _isSpeaking = MutableStateFlow(false)
     val isSpeaking: StateFlow<Boolean> = _isSpeaking.asStateFlow()
+
+    @Volatile
+    private var isAndroidTtsReady = false
+    private var pendingText: String? = null
+
+    private var androidTts: TextToSpeech? = null
 
     init {
         initAndroidTts()
     }
 
     private fun initAndroidTts() {
-        androidTts = TextToSpeech(appContext) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                isAndroidTtsReady = true
-                androidTts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                    override fun onStart(utteranceId: String?) {
-                        _isSpeaking.value = true
-                    }
+        try {
+            androidTts = TextToSpeech(appContext) { status ->
+                if (status == TextToSpeech.SUCCESS) {
+                    androidTts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                        override fun onStart(utteranceId: String?) {
+                            _isSpeaking.value = true
+                        }
 
-                    override fun onDone(utteranceId: String?) {
-                        _isSpeaking.value = false
-                    }
+                        override fun onDone(utteranceId: String?) {
+                            _isSpeaking.value = false
+                        }
 
-                    @Deprecated("Deprecated in API 21")
-                    override fun onError(utteranceId: String?) {
-                        _isSpeaking.value = false
-                    }
+                        @Deprecated("Deprecated in Java")
+                        override fun onError(utteranceId: String?) {
+                            _isSpeaking.value = false
+                        }
 
-                    override fun onError(utteranceId: String?, errorCode: Int) {
-                        _isSpeaking.value = false
+                        override fun onError(utteranceId: String?, errorCode: Int) {
+                            _isSpeaking.value = false
+                        }
+                    })
+                    selectLocaleForText(pendingText ?: "")
+                    androidTts?.setSpeechRate(1.05f)
+                    androidTts?.setPitch(1.0f)
+                    isAndroidTtsReady = true
+                    pendingText?.let { queued ->
+                        pendingText = null
+                        speakNow(queued)
                     }
-                })
+                } else {
+                    Log.e(TAG, "Android TTS init failed with status: $status")
+                    isAndroidTtsReady = false
+                }
             }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to initialize Android TTS", e)
+            isAndroidTtsReady = false
         }
     }
 
-    fun updateConfig(
-        voiceId: String,
-        modelId: String,
-        allowFallback: Boolean
-    ) {
-        useAndroidFallback = allowFallback
+    private fun detectLocaleForText(text: String): Locale {
+        val lower = text.lowercase()
+        val hasBangla = text.any { it.code in 0x0980..0x09FF }
+        val hasDevanagari = text.any { it.code in 0x0900..0x097F }
+        val hasArabicUrdu = text.any { it.code in 0x0600..0x06FF } ||
+            listOf(" ہے", " میں", " کیا", " آپ", " کا", " کی", " کے", " سلام", " گانا", " بھیجو").any { lower.contains(it) }
+        return when {
+            hasBangla -> Locale("bn", "BD")
+            hasArabicUrdu -> Locale("ur", "PK")
+            hasDevanagari -> Locale("hi", "IN")
+            else -> Locale.US
+        }
     }
 
-    suspend fun speak(text: String): String? {
+    private fun isLanguageAvailable(locale: Locale): Boolean {
+        val status = androidTts?.isLanguageAvailable(locale) ?: TextToSpeech.LANG_NOT_SUPPORTED
+        return status != TextToSpeech.LANG_MISSING_DATA && status != TextToSpeech.LANG_NOT_SUPPORTED
+    }
+
+    private fun selectLocaleForText(text: String) {
+        val tts = androidTts ?: return
+        val preferred = detectLocaleForText(text)
+        when {
+            isLanguageAvailable(preferred) -> tts.language = preferred
+            preferred.language == "bn" && isLanguageAvailable(Locale("bn", "IN")) -> tts.language = Locale("bn", "IN")
+            preferred.language == "ur" && isLanguageAvailable(Locale("hi", "IN")) -> tts.language = Locale("hi", "IN")
+            isLanguageAvailable(Locale.US) -> tts.language = Locale.US
+            else -> tts.language = Locale.getDefault()
+        }
+    }
+
+    fun speak(text: String) {
         val cleanText = text.trim()
-        if (cleanText.isEmpty()) return null
+        if (cleanText.isEmpty()) return
 
-        stop()
-
-                _isSpeaking.value = speaking
-            }
-            if (result.isSuccess) {
-                return null
-            }
-            if (!useAndroidFallback) {
-            }
-        }
-
-        if (useAndroidFallback) {
-            speakWithAndroidTts(cleanText)
-        }
-        return null
-    }
-
-    private fun speakWithAndroidTts(text: String) {
         mainHandler.post {
-            val tts = androidTts
-            if (tts == null || !isAndroidTtsReady) {
-                _isSpeaking.value = false
+            if (!isAndroidTtsReady || androidTts == null) {
+                pendingText = cleanText
+                _isSpeaking.value = true
                 return@post
             }
+            speakNow(cleanText)
+        }
+    }
 
-            val preferredLocale = detectLocaleForText(text)
-            val availability = tts.isLanguageAvailable(preferredLocale)
-            when {
-                availability >= TextToSpeech.LANG_AVAILABLE -> tts.language = preferredLocale
-                preferredLocale.language == "bn" -> {
-                    val indiaBangla = Locale("bn", "IN")
-                    if (tts.isLanguageAvailable(indiaBangla) >= TextToSpeech.LANG_AVAILABLE) {
-                        tts.language = indiaBangla
-                    } else {
-                        tts.language = Locale.US
-                    }
-                }
-                else -> tts.language = Locale.US
-            }
-
-            _isSpeaking.value = true
-            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, UUID.randomUUID().toString())
+    private fun speakNow(cleanText: String) {
+        val tts = androidTts ?: return
+        selectLocaleForText(cleanText)
+        _isSpeaking.value = true
+        val params = android.os.Bundle().apply {
+            putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, "jarvis_speech_utterance")
+        }
+        val result = tts.speak(cleanText, TextToSpeech.QUEUE_FLUSH, params, "jarvis_speech_utterance")
+        if (result == TextToSpeech.ERROR) {
+            _isSpeaking.value = false
         }
     }
 
@@ -125,43 +133,26 @@ class SpeechOutputManager(
                 androidTts?.stop()
             } catch (_: Exception) {
             }
+            pendingText = null
             _isSpeaking.value = false
         }
     }
 
-    fun release() {
+    fun shutdown() {
         mainHandler.post {
             try {
                 androidTts?.stop()
                 androidTts?.shutdown()
             } catch (_: Exception) {
-            } finally {
-                androidTts = null
-                isAndroidTtsReady = false
-                _isSpeaking.value = false
             }
+            androidTts = null
+            pendingText = null
+            isAndroidTtsReady = false
+            _isSpeaking.value = false
         }
     }
 
     companion object {
-        internal fun detectLocaleForText(text: String): Locale {
-            var hasBengali = false
-            var hasDevanagari = false
-            for (ch in text) {
-                if (ch in '\u0980'..'\u09FF') {
-                    hasBengali = true
-                    break
-                }
-                if (ch in '\u0900'..'\u097F') {
-                    hasDevanagari = true
-                    break
-                }
-            }
-            return when {
-                hasBengali -> Locale("bn", "BD")
-                hasDevanagari -> Locale("hi", "IN")
-                else -> Locale.US
-            }
-        }
+        private const val TAG = "SpeechOutputManager"
     }
 }
