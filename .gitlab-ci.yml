@@ -1,0 +1,29 @@
+image: eclipse-temurin:17-jdk
+
+stages:
+  - build
+
+build_apk:
+  stage: build
+  before_script:
+    - apt-get update && apt-get install -y wget unzip > /dev/null 2>&1
+    - mkdir -p /opt/android-sdk/cmdline-tools
+    - wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdline.zip
+    - unzip -q /tmp/cmdline.zip -d /opt/android-sdk/cmdline-tools
+    - mv /opt/android-sdk/cmdline-tools/cmdline-tools /opt/android-sdk/cmdline-tools/latest
+    - export ANDROID_HOME=/opt/android-sdk
+    - export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
+    - yes | sdkmanager --licenses > /dev/null 2>&1
+    - sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" > /dev/null 2>&1
+    # Install Gradle 8.9
+    - wget -q https://services.gradle.org/distributions/gradle-8.9-bin.zip -O /tmp/gradle.zip
+    - unzip -q /tmp/gradle.zip -d /opt
+    - export PATH=/opt/gradle-8.9/bin:$PATH
+  script:
+    - export ANDROID_HOME=/opt/android-sdk
+    - export PATH=/opt/gradle-8.9/bin:$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
+    - gradle assembleDebug
+  artifacts:
+    paths:
+      - app/build/outputs/apk/debug/app-debug.apk
+    expire_in: 1 week

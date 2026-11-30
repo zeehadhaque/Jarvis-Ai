@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">JARVIS Assistant</string>
+    <string name="accessibility_service_label">JARVIS Phone Control</string>
+    <string name="accessibility_service_description">ভয়েস ও টেক্সট কমান্ডের মাধ্যমে আপনার ফোনের অ্যাপ ওপেন করা, স্ক্রল, ক্লিক এবং সিস্টেম কন্ট্রোলের জন্য অ্যাক্সেসিবিলিটি সার্ভিস।</string>
+</resources>
