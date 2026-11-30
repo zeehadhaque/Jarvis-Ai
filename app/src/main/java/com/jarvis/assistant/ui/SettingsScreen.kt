@@ -28,6 +28,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -62,30 +63,23 @@ import com.jarvis.assistant.ui.theme.JarvisPalette
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
-    geminiApiKey: String,
-    onGeminiApiKeyChange: (String) -> Unit,
-    activeModelName: String = "gemini-2.5-flash",
-    availableModels: List<String> = listOf(
-        "gemini-2.5-flash",
-        "gemini-2.5-flash-lite",
-        "gemini-2.0-flash"
-    ),
-    onSelectModel: (String) -> Unit = {},
-    autoSelectFastModel: Boolean = true,
-    onToggleAutoFastModel: (Boolean) -> Unit = {},
-    useAndroidTts: Boolean = true,
-    onToggleAndroidTts: (Boolean) -> Unit = {},
-    hasMicPermission: Boolean = false,
-    hasCallPermission: Boolean = false,
-    isAccessibilityEnabled: Boolean = false,
-    onRequestPermissions: () -> Unit = {},
-    onOpenAccessibilitySettings: () -> Unit = {},
-    onSaveSettings: () -> Unit = {},
-    onBack: () -> Unit = {}
+    uiState: JarvisUiState,
+    onBack: () -> Unit,
+    onSaveAndAutoConfigure: (String) -> Unit,
+    onSelectModel: (String) -> Unit,
+    onSelectVoice: (VoiceOption) -> Unit,
+    onToggleTtsFallback: (Boolean) -> Unit,
+    onRequestPermissions: () -> Unit,
+    onOpenAccessibilitySettings: () -> Unit
 ) {
+    var geminiKey by remember(uiState.geminiKeyInput) { mutableStateOf(uiState.geminiKeyInput) }
     var showApiKey by remember { mutableStateOf(false) }
 
-    JarvisAnimatedBackdrop(isActive = false) {
+    val modelsToDisplay = uiState.availableGeminiModels.ifEmpty {
+        listOf("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash")
+    }
+
+    JarvisAnimatedBackdrop(isActive = uiState.isResolvingConfig) {
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
@@ -122,8 +116,8 @@ fun SettingsScreen(
                 item {
                     SettingsSectionCard(title = "Google AI Studio (Gemini)") {
                         OutlinedTextField(
-                            value = geminiApiKey,
-                            onValueChange = onGeminiApiKeyChange,
+                            value = geminiKey,
+                            onValueChange = { geminiKey = it },
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text("Gemini API Key") },
                             singleLine = true,
@@ -160,19 +154,23 @@ fun SettingsScreen(
                             )
                         )
 
+                        if (uiState.geminiStatusText.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = uiState.geminiStatusText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (uiState.hasGeminiKeySaved) {
+                                    Color(0xFF4ADE80)
+                                } else {
+                                    JarvisPalette.IceBlue
+                                }
+                            )
+                        }
+
                         Spacer(modifier = Modifier.height(10.dp))
 
-                        SettingsSwitchRow(
-                            title = "Auto Fast Model Selection",
-                            subtitle = "Automatically picks fastest available Gemini flash model",
-                            checked = autoSelectFastModel,
-                            onCheckedChange = onToggleAutoFastModel
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
                         Text(
-                            text = "Active Model: $activeModelName",
+                            text = "Active Model: ${uiState.activeGeminiModel}",
                             style = MaterialTheme.typography.bodyMedium,
                             color = JarvisPalette.IceBlue,
                             fontWeight = FontWeight.Medium
@@ -184,8 +182,8 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            availableModels.forEach { model ->
-                                val selected = model == activeModelName
+                            modelsToDisplay.forEach { model ->
+                                val selected = model == uiState.activeGeminiModel
                                 FilterChip(
                                     selected = selected,
                                     onClick = { onSelectModel(model) },
@@ -206,10 +204,26 @@ fun SettingsScreen(
                     SettingsSectionCard(title = "Voice Engine (bn-BD / hi-IN / ur-PK / en-US)") {
                         SettingsSwitchRow(
                             title = "Multilingual Android TTS Voice",
-                            subtitle = "Speaks Bangla, Hindi, Urdu, and English responses naturally",
-                            checked = useAndroidTts,
-                            onCheckedChange = onToggleAndroidTts
+                            subtitle = "Speaks Bangla, Hindi, Urdu, and English responses automatically",
+                            checked = uiState.useAndroidTtsFallback,
+                            onCheckedChange = onToggleTtsFallback
                         )
+
+                        if (uiState.availableVoices.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                uiState.availableVoices.forEach { voice ->
+                                    FilterChip(
+                                        selected = voice.id == uiState.activeVoiceId,
+                                        onClick = { onSelectVoice(voice) },
+                                        label = { Text(voice.name) }
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -218,17 +232,17 @@ fun SettingsScreen(
                         PermissionStatusRow(
                             icon = Icons.Default.Mic,
                             label = "Microphone Permission",
-                            granted = hasMicPermission
+                            granted = uiState.hasMicPermission
                         )
                         PermissionStatusRow(
                             icon = Icons.Default.Phone,
                             label = "SIM 1 / SIM 2 Call Permission",
-                            granted = hasCallPermission
+                            granted = uiState.hasCallPermission
                         )
                         PermissionStatusRow(
                             icon = Icons.Default.Security,
                             label = "Accessibility Automation Service",
-                            granted = isAccessibilityEnabled
+                            granted = uiState.isAccessibilityEnabled
                         )
 
                         Spacer(modifier = Modifier.height(10.dp))
@@ -264,7 +278,8 @@ fun SettingsScreen(
 
                 item {
                     Button(
-                        onClick = onSaveSettings,
+                        onClick = { onSaveAndAutoConfigure(geminiKey) },
+                        enabled = !uiState.isResolvingConfig,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp),
@@ -274,14 +289,22 @@ fun SettingsScreen(
                             contentColor = JarvisPalette.VoidNight
                         )
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        if (uiState.isResolvingConfig) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                color = JarvisPalette.VoidNight,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                         Spacer(modifier = Modifier.size(8.dp))
                         Text(
-                            text = "Save Settings",
+                            text = if (uiState.isResolvingConfig) "Configuring..." else "Save & Auto-Configure",
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -332,7 +355,11 @@ private fun SettingsSwitchRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 12.dp)
+        ) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,

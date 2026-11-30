@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 260" width="100%" height="260">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#060A14"/>
+      <stop offset="50%" stop-color="#0D1628"/>
+      <stop offset="100%" stop-color="#060A14"/>
+    </linearGradient>
+    <linearGradient id="orbGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <radialGradient id="glowCenter" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="900" height="260" rx="20" fill="url(#bgGrad)"/>
+  <circle cx="170" cy="130" r="125" fill="url(#glowCenter)">
+    <animate attributeName="r" values="105;135;105" dur="3.5s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- Animated Sound Wave Bars -->
+  <g fill="#38BDF8" opacity="0.85">
+    <rect x="118" y="115" width="6" height="30" rx="3">
+      <animate attributeName="height" values="24;64;24" dur="1.1s" repeatCount="indefinite"/>
+      <animate attributeName="y" values="118;98;118" dur="1.1s" repeatCount="indefinite"/>
+    </rect>
+    <rect x="132" y="100" width="6" height="60" rx="3">
+      <animate attributeName="height" values="60;28;60" dur="0.9s" repeatCount="indefinite"/>
+      <animate attributeName="y" values="100;116;100" dur="0.9s" repeatCount="indefinite"/>
+    </rect>
+    <rect x="146" y="90" width="6" height="80" rx="3" fill="url(#orbGrad)">
+      <animate attributeName="height" values="36;86;36" dur="1.25s" repeatCount="indefinite"/>
+      <animate attributeName="y" values="112;87;112" dur="1.25s" repeatCount="indefinite"/>
+    </rect>
+    <rect x="160" y="95" width="6" height="70" rx="3" fill="#818CF8">
+      <animate attributeName="height" values="72;32;72" dur="1.0s" repeatCount="indefinite"/>
+      <animate attributeName="y" values="94;114;94" dur="1.0s" repeatCount="indefinite"/>
+    </rect>
+    <rect x="174" y="108" width="6" height="44" rx="3">
+      <animate attributeName="height" values="26;66;26" dur="1.15s" repeatCount="indefinite"/>
+      <animate attributeName="y" values="117;97;117" dur="1.15s" repeatCount="indefinite"/>
+    </rect>
+    <rect x="188" y="114" width="6" height="32" rx="3">
+      <animate attributeName="height" values="52;22;52" dur="0.95s" repeatCount="indefinite"/>
+      <animate attributeName="y" values="104;119;104" dur="0.95s" repeatCount="indefinite"/>
+    </rect>
+  </g>
+
+  <!-- Orbit Ring -->
+  <circle cx="156" cy="130" r="68" fill="none" stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="10 8" opacity="0.55">
+    <animateTransform attributeName="transform" type="rotate" from="0 156 130" to="360 156 130" dur="14s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- Title & Subtitle -->
+  <text x="275" y="115" fill="#F8FAFC" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="44" font-weight="700" letter-spacing="1.5">
+    JARVIS AI ASSISTANT
+  </text>
+  <text x="277" y="152" fill="#7DD3FC" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="500">
+    Multilingual Android Voice Assistant &amp; Phone Automation
+  </text>
+  <text x="277" y="184" fill="#94A3B8" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14">
+    Gemini Flash Auto-Model • Bangla / Hindi / Urdu / English • SIM 1 &amp; SIM 2 • Compose Animated UI
+  </text>
+</svg>

@@ -72,6 +72,7 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         context = appContext,
     )
 
+
     private val _uiState = MutableStateFlow(
         JarvisUiState(
             selectedLanguage = SpeechLanguage.fromTag(initialSettings.speechLanguageTag),
@@ -84,9 +85,6 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
                 "কানেক্টেড: ${initialSettings.geminiModel}"
             } else {
                 "Gemini API Key সেট করা হয়নি"
-            },
-            } else {
-                "ঐচ্ছিক: না দিলে Android TTS ব্যবহার হবে"
             }
         )
     )
@@ -216,26 +214,19 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         JarvisAccessibilityService.openAccessibilitySettings(appContext)
     }
 
+    fun saveAndAutoConfigure(geminiKey: String) {
         val cleanGeminiKey = geminiKey.trim()
 
         _uiState.update {
             it.copy(
                 geminiKeyInput = cleanGeminiKey,
                 isResolvingConfig = true,
-                geminiStatusText = "Gemini API Key যাচাই করা হচ্ছে...",
-                } else {
-                    "Android ডিফল্ট TTS চালু আছে"
-                }
+                geminiStatusText = "Gemini API Key যাচাই করা হচ্ছে..."
             )
         }
 
         viewModelScope.launch {
-            val geminiDeferred = async { modelResolver.resolveGeminiModel(cleanGeminiKey) }
-            } else {
-                null
-            }
-
-            val geminiConfig = geminiDeferred.await()
+            val geminiConfig = modelResolver.resolveGeminiModel(cleanGeminiKey)
 
             if (geminiConfig.isValid) {
                 preferences.saveGeminiConfig(
@@ -250,19 +241,9 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
                 )
             }
 
-                    apiKey = "",
-                    voiceId = _uiState.value.activeVoiceId,
-                    voiceName = _uiState.value.activeVoiceName
-                )
-                speechOutputManager.updateConfig(
-                    voiceId = _uiState.value.activeVoiceId,
-                    allowFallback = _uiState.value.useAndroidTtsFallback
-                )
-                )
-                speechOutputManager.updateConfig(
-                    allowFallback = _uiState.value.useAndroidTtsFallback
-                )
-            }
+            speechOutputManager.updateConfig(
+                allowFallback = _uiState.value.useAndroidTtsFallback
+            )
 
             _uiState.update { state ->
                 state.copy(
@@ -274,7 +255,6 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
                         "কানেক্টেড! অটো-সিলেক্টেড মডেল: ${geminiConfig.selectedModel}"
                     } else {
                         geminiConfig.errorMessage ?: "Gemini কনফিগার করা যায়নি"
-                    },
                     }
                 )
             }
@@ -296,10 +276,8 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun selectElevenVoice(voice: VoiceOption) {
         val state = _uiState.value
-            voiceId = voice.id,
-            voiceName = voice.name
-        )
         speechOutputManager.updateConfig(
             voiceId = voice.id,
             allowFallback = state.useAndroidTtsFallback
@@ -307,7 +285,7 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update {
             it.copy(
                 activeVoiceId = voice.id,
-                activeVoiceName = voice.name,
+                activeVoiceName = voice.name
             )
         }
     }

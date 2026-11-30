@@ -1,76 +1,49 @@
-# JARVIS Assistant
+<div align="center">
 
-An advanced Android AI assistant with voice control, powered by **Google Gemini** and **ElevenLabs** multilingual TTS.
+<img src="./assets/jarvis-banner.svg" alt="Jarvis AI Assistant Animated Banner" width="100%" />
 
-## Features
+<br/>
 
-- **Voice command** in Bangla, Hindi, and English via Android SpeechRecognizer
-- **Gemini AI brain** with auto-model discovery and 503/429 fallback across models
-- **ElevenLabs multilingual TTS** (`eleven_multilingual_v2`) with Android TTS fallback
-- **Phone control** via AccessibilityService — open apps, make calls, flashlight, scroll, click, home/back
-- **Cinematic Arc-Reactor UI** — Jetpack Compose dark glassmorphism with animated 3-ring HUD orb and audio-reactive waveforms
+[![Android](https://img.shields.io/badge/Platform-Android_8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/zeehadhaque/Jarvis-Ai)
+[![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack_Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://github.com/zeehadhaque/Jarvis-Ai)
+[![Gemini AI](https://img.shields.io/badge/Google_AI-Gemini_2.5_Flash-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://aistudio.google.com/)
+[![Build APK](https://img.shields.io/github/actions/workflow/status/zeehadhaque/Jarvis-Ai/build_apk.yml?style=for-the-badge&logo=githubactions&logoColor=white&label=CI%20Build)](https://github.com/zeehadhaque/Jarvis-Ai/actions)
+[![Latest Release](https://img.shields.io/github/v/release/zeehadhaque/Jarvis-Ai?include_prereleases&style=for-the-badge&logo=github&color=38BDF8)](https://github.com/zeehadhaque/Jarvis-Ai/releases/tag/v0.1.0-debug)
 
-## Getting Started
+</div>
 
-### Prerequisites
+---
 
-- Android Studio Ladybug+ (or IntelliJ with Android plugin)
-- JDK 17
-- Gradle 8.9+
+### ✨ Core Capabilities
 
-### Build locally
+| Icon | Module | Description |
+| :--- | :--- | :--- |
+| 🧠 | **Auto-Fast Gemini Engine** | Connects via Google AI Studio API Key and automatically selects the fastest available model (`gemini-2.5-flash`, `gemini-2.5-flash-lite`, `gemini-2.0-flash`). |
+| 🗣️ | **Multilingual Voice (TTS & STT)** | Speaks and understands **Bangla (`bn-BD`)**, **Hindi (`hi-IN`)**, **Urdu (`ur-PK`)**, and **English (`en-US`)** natively on-device. |
+| 📞 | **Dual-SIM Calling (`SIM 1` / `SIM 2`)** | Place hands-free calls directly using a chosen SIM slot via voice commands. |
+| ▶️ | **YouTube & Media Control** | Searches and plays videos or songs directly inside YouTube. |
+| 💬 | **WhatsApp & Instagram Automation** | Opens chats, types messages, and triggers send actions using Android Accessibility Service. |
+| 🎨 | **Animated Compose UI** | Dark atmospheric backdrop, animated radial glow waves, and pulsing voice orb (`JarvisAnimatedTheme.kt`). |
 
-```bash
-# Clone the repo
-git clone https://github.com/zeehadhaque/jarvis-assistant.git
-cd jarvis-assistant
+---
 
-# Build debug APK (uses system Gradle or Android Studio)
-gradle assembleDebug
-```
+### 🎙️ Sample Voice Commands
 
-The APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
+- 🇧🇩 **বাংলা:** *"সিম ১ দিয়ে আব্বুকে কল দাও"*, *"ইউটিউবে নতুন বাংলা গান চালাও"*, *"হোয়াটসঅ্যাপে রাহুলকে মেসেজ পাঠাও আমি ৫ মিনিটে আসছি"*
+- 🇮🇳 **हिन्दी:** *"सिम 2 से अमन को कॉल करो"*, *"यूट्यूब पर अरिजीत सिंह के गाने चलाओ"*
+- 🇵🇰 **اردو:** *"یوٹیوب پر نیا گانا چلاؤ"*, *"واٹس ایپ پر پیغام بھیجو"*
+- 🇺🇸 **English:** *"Call Mom using SIM 1"*, *"Play lo-fi beats on YouTube"*, *"Search weather in Dhaka"*
 
-### Build via GitHub Actions
+---
 
-1. Push to `main` branch (or use **Actions → Build Jarvis APK → Run workflow**)
-2. After the build completes, download `JarvisAssistant-APK` from the workflow's **Artifacts** section
+### 📲 Download & Setup
 
-### Setup on device
+1. 📥 Download the latest **`app-debug.apk`** from [**Releases (`v0.1.0-debug`)**](https://github.com/zeehadhaque/Jarvis-Ai/releases/tag/v0.1.0-debug).
+2. 🔑 Open **Jarvis Settings**, paste your **Google AI Studio (Gemini) API Key**, and tap **Save & Auto-Configure**.
+3. 🛡️ Grant **Microphone**, **Phone Call**, and **Accessibility Service** permissions for hands-free automation.
 
-1. Install the APK
-2. Open JARVIS → **Settings** → paste your **Google AI Studio API Key**
-3. *(Optional)* Paste your **ElevenLabs API Key** for premium multilingual voice
-4. Grant **Microphone** and **Phone** permissions when prompted
-5. Enable **JARVIS Phone Control** in **Settings → Accessibility**
-6. Tap the Arc Core or mic button and speak!
+---
 
-## Project Structure
-
-```
-app/src/main/java/com/jarvis/assistant/
-├── ai/                  # Gemini brain + auto-model resolver
-├── data/                # SharedPreferences storage
-├── service/             # AccessibilityService + phone action executor
-├── ui/                  # Compose screens, ViewModel, theme
-│   ├── components/      # JarvisOrb, GlassCards, animated chips
-│   └── theme/           # Dark glassmorphism color palette
-├── voice/               # VoiceInputManager, ElevenLabsTTS, SpeechOutputManager
-└── MainActivity.kt
-```
-
-## Tech Stack
-
-| Component | Library |
-|---|---|
-| UI | Jetpack Compose + Material 3 |
-| AI | Google Generative Language API (Gemini) |
-| Voice TTS | ElevenLabs REST API + Android TextToSpeech |
-| Voice STT | Android SpeechRecognizer |
-| Audio playback | Media3 ExoPlayer |
-| Networking | OkHttp 4 |
-| Phone control | Android AccessibilityService |
-
-## License
-
-This project is provided as-is for personal and educational use.
+<div align="center">
+  <sub>Built with Kotlin, Jetpack Compose & Google Gemini • Maintained by <a href="https://github.com/zeehadhaque">Zeehad Haque</a></sub>
+</div>

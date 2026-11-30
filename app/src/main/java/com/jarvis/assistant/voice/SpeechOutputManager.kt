@@ -1,6 +1,7 @@
 package com.jarvis.assistant.voice
 
 import android.content.Context
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
@@ -21,7 +22,6 @@ class SpeechOutputManager(context: Context) {
     @Volatile
     private var isAndroidTtsReady = false
     private var pendingText: String? = null
-
     private var androidTts: TextToSpeech? = null
 
     init {
@@ -67,6 +67,13 @@ class SpeechOutputManager(context: Context) {
             Log.e(TAG, "Failed to initialize Android TTS", e)
             isAndroidTtsReady = false
         }
+    }
+
+    fun updateConfig(
+        voiceId: String = "",
+        allowFallback: Boolean = true
+    ) {
+        // Multilingual Android TTS handles bn-BD, hi-IN, ur-PK, and en-US automatically
     }
 
     private fun detectLocaleForText(text: String): Locale {
@@ -118,7 +125,7 @@ class SpeechOutputManager(context: Context) {
         val tts = androidTts ?: return
         selectLocaleForText(cleanText)
         _isSpeaking.value = true
-        val params = android.os.Bundle().apply {
+        val params = Bundle().apply {
             putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, "jarvis_speech_utterance")
         }
         val result = tts.speak(cleanText, TextToSpeech.QUEUE_FLUSH, params, "jarvis_speech_utterance")
@@ -150,6 +157,10 @@ class SpeechOutputManager(context: Context) {
             isAndroidTtsReady = false
             _isSpeaking.value = false
         }
+    }
+
+    fun release() {
+        shutdown()
     }
 
     companion object {

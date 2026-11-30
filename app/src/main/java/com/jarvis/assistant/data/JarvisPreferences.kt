@@ -32,7 +32,6 @@ class JarvisPreferences(context: Context) {
                 .orEmpty()
                 .ifBlank { JarvisSettings.DEFAULT_GEMINI_MODEL },
             availableModels = models,
-                .orEmpty()
             speechLanguageTag = prefs.getString(
                 KEY_SPEECH_LANG,
                 JarvisSettings.DEFAULT_SPEECH_LANG
@@ -53,17 +52,14 @@ class JarvisPreferences(context: Context) {
         prefs.edit().putString(KEY_AUTO_MODEL, model.trim()).apply()
     }
 
-        apiKey: String,
-        selectedModel: String,
-        voiceId: String,
-        voiceName: String
-    ) {
-        prefs.edit()
-            .apply()
-    }
-
     fun saveSpeechLanguage(languageTag: String) {
         prefs.edit().putString(KEY_SPEECH_LANG, languageTag).apply()
+    }
+
+    fun saveTtsFallback(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_TTS_FALLBACK, enabled).apply()
+    }
+
     }
 
     fun saveTtsFallback(enabled: Boolean) {
