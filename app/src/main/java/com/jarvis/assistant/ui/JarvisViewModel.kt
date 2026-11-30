@@ -12,6 +12,8 @@ import com.jarvis.assistant.ai.VoiceOption
 import com.jarvis.assistant.data.JarvisPreferences
 import com.jarvis.assistant.service.JarvisAccessibilityService
 import com.jarvis.assistant.service.PhoneActionExecutor
+import com.jarvis.assistant.update.AppUpdateManager
+import com.jarvis.assistant.update.UpdateUiState
 import com.jarvis.assistant.voice.SpeechLanguage
 import com.jarvis.assistant.voice.SpeechOutputManager
 import com.jarvis.assistant.voice.VoiceInputManager
@@ -73,6 +75,9 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
     )
 
 
+    private val appUpdateManager = AppUpdateManager(appContext)
+    val updateState: StateFlow<UpdateUiState> = appUpdateManager.state
+
     private val _uiState = MutableStateFlow(
         JarvisUiState(
             selectedLanguage = SpeechLanguage.fromTag(initialSettings.speechLanguageTag),
@@ -82,7 +87,7 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
             availableGeminiModels = initialSettings.availableModels,
             useAndroidTtsFallback = initialSettings.useAndroidTtsFallback,
             geminiStatusText = if (initialSettings.geminiApiKey.isNotBlank()) {
-                "কানেক্টেড: ${initialSettings.geminiModel}"
+                "অটো-সিলেক্টেড লেটেস্ট মডেল: ${initialSettings.geminiModel}"
             } else {
                 "Gemini API Key সেট করা হয়নি"
             }
@@ -97,7 +102,25 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
             allowFallback = initialSettings.useAndroidTtsFallback
         )
         refreshSystemPermissions()
+        viewModelScope.launch {
+            appUpdateManager.checkForUpdates(silent = true)
+        }
     }
+
+    fun checkForAppUpdates() {
+        viewModelScope.launch {
+            appUpdateManager.checkForUpdates(silent = false)
+        }
+    }
+
+    fun triggerAutoUpdate() {
+        viewModelScope.launch {
+            appUpdateManager.downloadAndInstallUpdate()
+        }
+    }
+
+    fun buildSpeechDialogIntent() =
+        voiceInputManager.buildSpeechDialogIntent(_uiState.value.selectedLanguage.tag)
 
     fun refreshSystemPermissions() {
         val micGranted = ContextCompat.checkSelfPermission(
@@ -127,7 +150,10 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update { it.copy(selectedLanguage = language) }
     }
 
-    fun toggleVoiceListening(onRequestMicPermission: () -> Unit) {
+    fun toggleVoiceListening(
+        onRequestMicPermission: () -> Unit,
+        onFallbackToSystemDialog: () -> Unit = {}
+    ) {
         refreshSystemPermissions()
         if (!_uiState.value.hasMicPermission) {
             onRequestMicPermission()
@@ -140,7 +166,10 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         }
 
         speechOutputManager.stop()
-        voiceInputManager.startListening(_uiState.value.selectedLanguage.tag) { transcript ->
+        voiceInputManager.startListening(
+            languageTag = _uiState.value.selectedLanguage.tag,
+            onFallbackToSystemDialog = onFallbackToSystemDialog
+        ) { transcript ->
             submitCommand(transcript)
         }
     }
@@ -221,7 +250,7 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
             it.copy(
                 geminiKeyInput = cleanGeminiKey,
                 isResolvingConfig = true,
-                geminiStatusText = "Gemini API Key যাচাই করা হচ্ছে..."
+                geminiStatusText = "API Key দিয়ে লেটেস্ট Gemini মডেল খোঁজা হচ্ছে..."
             )
         }
 
@@ -252,7 +281,7 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
                     activeGeminiModel = if (geminiConfig.isValid) geminiConfig.selectedModel else state.activeGeminiModel,
                     availableGeminiModels = if (geminiConfig.isValid) geminiConfig.availableModels else state.availableGeminiModels,
                     geminiStatusText = if (geminiConfig.isValid) {
-                        "কানেক্টেড! অটো-সিলেক্টেড মডেল: ${geminiConfig.selectedModel}"
+                        "কানেক্টেড! অটো-সিলেক্টেড লেটেস্ট মডেল: ${geminiConfig.selectedModel}"
                     } else {
                         geminiConfig.errorMessage ?: "Gemini কনফিগার করা যায়নি"
                     }
@@ -271,7 +300,7 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update {
             it.copy(
                 activeGeminiModel = model,
-                geminiStatusText = "সিলেক্টেড মডেল: $model"
+                geminiStatusText = "অটো-সিলেক্টেড মডেল: $model"
             )
         }
     }

@@ -36,19 +36,21 @@ class JarvisBrain(
 
     private val systemInstruction = """
         You are JARVIS, an advanced AI assistant controlling the user's Android phone.
-        You must understand and reply naturally in the exact language the user speaks (Bangla, Hindi, or English).
+        You must understand and reply naturally in the exact language the user speaks (Bangla, Hindi, Urdu, or English).
         Always respond ONLY in valid JSON format with two keys:
         1. "reply": What you will speak back to the user (natural, concise, human-like).
         2. "action": A JSON object specifying phone control, or null if just chatting.
 
         Supported actions:
         - {"type": "OPEN_APP", "package_or_name": "WhatsApp"}
-        - {"type": "CALL", "number": "017XXXXXXXX"}
+        - {"type": "CALL", "number": "017XXXXXXXX", "sim": 1}
+        - {"type": "YOUTUBE_PLAY", "query": "song name"}
+        - {"type": "WHATSAPP_SEND", "contact": "Name", "message": "Hello"}
         - {"type": "CLICK_TEXT", "target": "Send"}
-        - {"type": "SCROLL", "direction": "DOWN"} // UP or DOWN
+        - {"type": "SCROLL", "direction": "DOWN"}
         - {"type": "HOME"}
         - {"type": "BACK"}
-        - {"type": "TORCH", "state": "ON"} // ON or OFF
+        - {"type": "TORCH", "state": "ON"}
     """.trimIndent()
 
     fun updateConfig(
@@ -95,8 +97,8 @@ class JarvisBrain(
 
             try {
                 client.newCall(request).execute().use { response ->
-                    // 503 (Server Overloaded), 429 (Quota Limit), or 404 (Model unavailable): try next fallback model.
-                    if (response.code == 503 || response.code == 429 || response.code == 404) {
+                    // 503 (Overloaded), 429 (Quota), 404 (Unavailable), or 400 (Unsupported modality/preview): try next model
+                    if (response.code == 503 || response.code == 429 || response.code == 404 || response.code == 400) {
                         return@use
                     }
 
@@ -122,12 +124,12 @@ class JarvisBrain(
                     return@withContext parsedResult
                 }
             } catch (_: IOException) {
-                // Network error on this call; fall through and try the next fallback model.
+                // Try next fallback model on network hiccup
             }
         }
 
         JarvisBrainResult(
-            replyText = "সবগুলো সার্ভার এখন ব্যস্ত আছে, একটু পর আবার চেষ্টা করুন।",
+            replyText = "মডেল থেকে উত্তর পাওয়া যায়নি। Settings-এ গিয়ে Save & Auto-Configure আবার চাপুন।",
             isError = true
         )
     }
@@ -193,16 +195,15 @@ class JarvisBrain(
             discoveredModels: List<String>
         ): List<String> {
             val ordered = LinkedHashSet<String>()
-            if (primaryModel.isNotBlank()) {
-                ordered.add(primaryModel.trim())
+            val cleanPrimary = primaryModel.trim()
+            if (cleanPrimary.isNotBlank() && AutoModelResolver.isValidTextChatModel(cleanPrimary)) {
+                ordered.add(cleanPrimary)
             }
+            discoveredModels
+                .map { it.trim() }
+                .filter { it.isNotBlank() && AutoModelResolver.isValidTextChatModel(it) }
+                .forEach { ordered.add(it) }
             DEFAULT_FALLBACK_MODELS.forEach { ordered.add(it) }
-            discoveredModels
-                .filter { it.isNotBlank() && it.contains("flash", ignoreCase = true) }
-                .forEach { ordered.add(it.trim()) }
-            discoveredModels
-                .filter { it.isNotBlank() }
-                .forEach { ordered.add(it.trim()) }
             return ordered.toList()
         }
 
@@ -238,7 +239,6 @@ class JarvisBrain(
                 val parsed = try {
                     JSONObject(cleaned)
                 } catch (_: Exception) {
-                    // Fallback gracefully if model returns plain text instead of JSON
                     return JarvisBrainResult(
                         replyText = cleaned.ifBlank { "কমান্ডটি বুঝতে পারিনি।" },
                         actionJson = null,

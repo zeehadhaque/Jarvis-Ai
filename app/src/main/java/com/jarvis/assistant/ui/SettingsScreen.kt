@@ -2,8 +2,6 @@ package com.jarvis.assistant.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,12 +14,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
@@ -30,10 +30,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -57,30 +56,31 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import com.jarvis.assistant.ui.theme.JarvisAnimatedBackdrop
+import com.jarvis.assistant.BuildConfig
 import com.jarvis.assistant.ai.VoiceOption
+import com.jarvis.assistant.ui.theme.JarvisAnimatedBackdrop
 import com.jarvis.assistant.ui.theme.JarvisPalette
+import com.jarvis.assistant.update.UpdateUiState
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     uiState: JarvisUiState,
+    updateState: UpdateUiState = UpdateUiState(),
     onBack: () -> Unit,
     onSaveAndAutoConfigure: (String) -> Unit,
     onSelectModel: (String) -> Unit,
     onSelectVoice: (VoiceOption) -> Unit,
     onToggleTtsFallback: (Boolean) -> Unit,
     onRequestPermissions: () -> Unit,
-    onOpenAccessibilitySettings: () -> Unit
+    onOpenAccessibilitySettings: () -> Unit,
+    onCheckUpdates: () -> Unit = {},
+    onTriggerAutoUpdate: () -> Unit = {}
 ) {
     var geminiKey by remember(uiState.geminiKeyInput) { mutableStateOf(uiState.geminiKeyInput) }
     var showApiKey by remember { mutableStateOf(false) }
 
-    val modelsToDisplay = uiState.availableGeminiModels.ifEmpty {
-        listOf("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash")
-    }
-
-    JarvisAnimatedBackdrop(isActive = uiState.isResolvingConfig) {
+    JarvisAnimatedBackdrop(isActive = uiState.isResolvingConfig || updateState.isDownloading) {
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
@@ -115,7 +115,7 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 item {
-                    SettingsSectionCard(title = "Google AI Studio (Gemini)") {
+                    SettingsSectionCard(title = "Google AI Studio (Auto Latest Model)") {
                         OutlinedTextField(
                             value = geminiKey,
                             onValueChange = { geminiKey = it },
@@ -155,47 +155,98 @@ fun SettingsScreen(
                             )
                         )
 
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.AutoAwesome,
+                                contentDescription = null,
+                                tint = JarvisPalette.CyanGlow,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.size(8.dp))
+                            Text(
+                                text = "Auto Latest Model: ${uiState.activeGeminiModel}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = JarvisPalette.IceBlue,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+
                         if (uiState.geminiStatusText.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = uiState.geminiStatusText,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (uiState.hasGeminiKeySaved) {
                                     Color(0xFF4ADE80)
                                 } else {
-                                    JarvisPalette.IceBlue
+                                    JarvisPalette.TextMuted
                                 }
+                            )
+                        }
+                    }
+                }
+
+                item {
+                    SettingsSectionCard(title = "App Auto-Update (v${BuildConfig.VERSION_NAME})") {
+                        Text(
+                            text = updateState.statusMessage.ifBlank {
+                                "নতুন আপডেট এলে এখান থেকেই এক ট্যাপে অটো-ডাউনলোড ও ইনস্টল হবে।"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (updateState.isUpdateAvailable) Color(0xFF4ADE80) else JarvisPalette.TextMuted
+                        )
+
+                        if (updateState.isDownloading) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            LinearProgressIndicator(
+                                progress = { updateState.downloadProgress },
+                                modifier = Modifier.fillMaxWidth(),
+                                color = JarvisPalette.CyanGlow
                             )
                         }
 
                         Spacer(modifier = Modifier.height(10.dp))
 
-                        Text(
-                            text = "Active Model: ${uiState.activeGeminiModel}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = JarvisPalette.IceBlue,
-                            fontWeight = FontWeight.Medium
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            modelsToDisplay.forEach { model ->
-                                val selected = model == uiState.activeGeminiModel
-                                FilterChip(
-                                    selected = selected,
-                                    onClick = { onSelectModel(model) },
-                                    label = { Text(model) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = JarvisPalette.CyanGlow.copy(alpha = 0.25f),
-                                        selectedLabelColor = JarvisPalette.TextPrimary,
-                                        containerColor = JarvisPalette.DeepSlate,
-                                        labelColor = JarvisPalette.TextMuted
-                                    )
+                            OutlinedButton(
+                                onClick = onCheckUpdates,
+                                enabled = !updateState.isChecking && !updateState.isDownloading,
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Refresh,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
                                 )
+                                Spacer(modifier = Modifier.size(6.dp))
+                                Text(if (updateState.isChecking) "Checking..." else "Check Update")
+                            }
+
+                            if (updateState.isUpdateAvailable) {
+                                Button(
+                                    onClick = onTriggerAutoUpdate,
+                                    enabled = !updateState.isDownloading,
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Color(0xFF4ADE80),
+                                        contentColor = JarvisPalette.VoidNight
+                                    )
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.SystemUpdate,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.size(6.dp))
+                                    Text("Update Now", fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
                     }
@@ -209,22 +260,6 @@ fun SettingsScreen(
                             checked = uiState.useAndroidTtsFallback,
                             onCheckedChange = onToggleTtsFallback
                         )
-
-                        if (uiState.availableVoices.isNotEmpty()) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                uiState.availableVoices.forEach { voice ->
-                                    FilterChip(
-                                        selected = voice.id == uiState.activeVoiceId,
-                                        onClick = { onSelectVoice(voice) },
-                                        label = { Text(voice.name) }
-                                    )
-                                }
-                            }
-                        }
                     }
                 }
 
@@ -305,7 +340,7 @@ fun SettingsScreen(
                         }
                         Spacer(modifier = Modifier.size(8.dp))
                         Text(
-                            text = if (uiState.isResolvingConfig) "Configuring..." else "Save & Auto-Configure",
+                            text = if (uiState.isResolvingConfig) "Detecting Latest Model..." else "Save & Auto-Configure",
                             fontWeight = FontWeight.Bold
                         )
                     }

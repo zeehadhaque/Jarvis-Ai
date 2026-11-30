@@ -49,24 +49,40 @@ class VoiceInputManager(context: Context) {
         _state.update { it.copy(isAvailable = available) }
     }
 
-    fun startListening(languageTag: String, onFinalResult: (String) -> Unit) {
+    fun buildSpeechDialogIntent(languageTag: String): Intent {
+        return Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(
+                RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+            )
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, languageTag)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, languageTag)
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "JARVIS শুনছে... কথা বলুন")
+        }
+    }
+
+    fun startListening(
+        languageTag: String,
+        onFallbackToSystemDialog: () -> Unit = {},
+        onFinalResult: (String) -> Unit
+    ) {
         mainHandler.post {
             val available = SpeechRecognizer.isRecognitionAvailable(appContext)
             if (!available) {
-                _state.update {
-                    it.copy(
-                        isAvailable = false,
-                        isListening = false,
-                        errorMessage = "এই ডিভাইসে Google Speech Recognition সার্ভিস পাওয়া যায়নি।"
-                    )
-                }
+                _state.update { it.copy(isListening = false, errorMessage = null) }
+                onFallbackToSystemDialog()
                 return@post
             }
 
             destroyRecognizerInternal()
             hasDeliveredResult = false
 
-            val recognizer = SpeechRecognizer.createSpeechRecognizer(appContext)
+            val recognizer = try {
+                SpeechRecognizer.createSpeechRecognizer(appContext)
+            } catch (_: Exception) {
+                onFallbackToSystemDialog()
+                return@post
+            }
             speechRecognizer = recognizer
 
             recognizer.setRecognitionListener(object : RecognitionListener {
@@ -96,8 +112,23 @@ class VoiceInputManager(context: Context) {
                 }
 
                 override fun onError(error: Int) {
-                    // Some devices emit a trailing error right after onResults; ignore it if handled.
                     if (hasDeliveredResult) return
+                    // On Xiaomi/MIUI & restricted ROMs, Code 10 (ERROR_INSUFFICIENT_PERMISSIONS) occurs on inline recognizer;
+                    // automatically fall back to native Android speech dialog!
+                    if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ||
+                        error == SpeechRecognizer.ERROR_CLIENT
+                    ) {
+                        _state.update {
+                            it.copy(
+                                isListening = false,
+                                rmsNormalized = 0f,
+                                errorMessage = null
+                            )
+                        }
+                        onFallbackToSystemDialog()
+                        return
+                    }
+
                     val message = mapSpeechError(error)
                     _state.update {
                         it.copy(
@@ -146,7 +177,6 @@ class VoiceInputManager(context: Context) {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, languageTag)
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-                putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, appContext.packageName)
             }
 
             _state.update {
@@ -190,8 +220,6 @@ class VoiceInputManager(context: Context) {
 
     private fun mapSpeechError(error: Int): String = when (error) {
         SpeechRecognizer.ERROR_AUDIO -> "অডিও রেকর্ড করতে সমস্যা হয়েছে।"
-        SpeechRecognizer.ERROR_CLIENT -> "ভয়েস রিকগনিশন বাতিল হয়েছে।"
-        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "মাইক্রোফোন (RECORD_AUDIO) পারমিশন দিন।"
         SpeechRecognizer.ERROR_NETWORK,
         SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "ভয়েস রিকগনিশনের জন্য ইন্টারনেট কানেকশন প্রয়োজন।"
         SpeechRecognizer.ERROR_NO_MATCH -> "কথা স্পষ্ট বোঝা যায়নি, আবার চেষ্টা করুন।"

@@ -12,9 +12,10 @@ android {
         applicationId = "com.jarvis.assistant"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
 
+        buildConfigField("long", "BUILD_TIMESTAMP", "${System.currentTimeMillis()}L")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -39,6 +40,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {
@@ -67,7 +69,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
 
     testImplementation(libs.junit)
-    // Android SDK provides org.json on device; JVM unit tests need org.json explicitly.
     testImplementation(libs.org.json)
 
     debugImplementation(libs.androidx.compose.ui.tooling)

@@ -4,6 +4,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 
 data class VoiceOption(
@@ -57,7 +58,7 @@ class AutoModelResolver {
                     errorMessage = "কোনো Gemini মডেল পাওয়া যায়নি"
                 )
 
-            val supportedModels = mutableListOf<String>()
+            val validTextModels = mutableListOf<String>()
             for (i in 0 until modelsArray.length()) {
                 val item = modelsArray.getJSONObject(i)
                 val rawName = item.optString("name").removePrefix("models/").trim()
@@ -71,39 +72,39 @@ class AutoModelResolver {
                         }
                     }
                 }
-                if (supportsGenerate && rawName.startsWith("gemini-") &&
-                    !rawName.contains("embedding") && !rawName.contains("vision")
-                ) {
-                    supportedModels.add(rawName)
+                if (supportsGenerate && isValidTextChatModel(rawName)) {
+                    validTextModels.add(rawName)
                 }
             }
 
-            if (supportedModels.isEmpty()) {
+            if (validTextModels.isEmpty()) {
                 return@withContext ResolvedGeminiConfig(
                     isValid = false,
-                    errorMessage = "generateContent সাপোর্ট করে এমন মডেল পাওয়া যায়নি"
+                    errorMessage = "টেক্সট চ্যাট সাপোর্ট করে এমন কোনো Gemini মডেল পাওয়া যায়নি"
                 )
             }
 
-            val preferredOrder = listOf(
-                "gemini-2.5-flash",
-                "gemini-2.5-flash-lite",
-                "gemini-2.0-flash",
-                "gemini-2.0-flash-lite",
-                "gemini-1.5-flash"
-            )
+            // Sort dynamically from highest/latest version & capability down
+            val rankedModels = validTextModels
+                .distinct()
+                .sortedWith(
+                    compareByDescending<String> { extractVersionScore(it) }
+                        .thenByDescending { capabilityTierScore(it) }
+                        .thenBy { if (it.contains("exp") || it.contains("preview")) 1 else 0 }
+                )
 
-            val bestModel = preferredOrder.firstOrNull { pref ->
-                supportedModels.any { it.equals(pref, ignoreCase = true) }
-            } ?: supportedModels.firstOrNull { it.contains("flash", ignoreCase = true) }
-              ?: supportedModels.first()
+            // Probe top candidates so we pick the highest/latest model that actively succeeds on this API key
+            val verifiedWorkingModel = rankedModels.take(5).firstOrNull { candidate ->
+                probeModelGeneratesText(cleanKey, candidate)
+            } ?: rankedModels.firstOrNull { it.contains("flash", ignoreCase = true) }
+              ?: rankedModels.first()
 
-            val orderedList = (listOf(bestModel) + supportedModels).distinct()
+            val orderedFallbacks = (listOf(verifiedWorkingModel) + rankedModels).distinct()
 
             ResolvedGeminiConfig(
                 isValid = true,
-                selectedModel = bestModel,
-                availableModels = orderedList
+                selectedModel = verifiedWorkingModel,
+                availableModels = orderedFallbacks
             )
         } catch (e: Exception) {
             ResolvedGeminiConfig(
@@ -113,11 +114,86 @@ class AutoModelResolver {
         }
     }
 
+    private fun probeModelGeneratesText(apiKey: String, model: String): Boolean {
+        return try {
+            val url = URL("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey")
+            val conn = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                doOutput = true
+                connectTimeout = 8000
+                readTimeout = 8000
+            }
+            val payload = JSONObject().apply {
+                put(
+                    "contents",
+                    JSONArray().put(
+                        JSONObject().put(
+                            "parts",
+                            JSONArray().put(JSONObject().put("text", "OK"))
+                        )
+                    )
+                )
+                put("generationConfig", JSONObject().put("maxOutputTokens", 4))
+            }.toString().toByteArray(Charsets.UTF_8)
+
+            conn.outputStream.use { it.write(payload) }
+            val code = conn.responseCode
+            conn.disconnect()
+            code in 200..299
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun extractErrorMessage(bodyStr: String): String {
         return try {
             JSONObject(bodyStr).optJSONObject("error")?.optString("message").orEmpty()
         } catch (_: Exception) {
             ""
+        }
+    }
+
+    companion object {
+        private val EXCLUDED_KEYWORDS = listOf(
+            "tts",
+            "audio",
+            "image",
+            "vision",
+            "embedding",
+            "aqa",
+            "bisect",
+            "robotics",
+            "computer-use",
+            "deep-research",
+            "veo",
+            "imagen",
+            "learnlm",
+            "gemma"
+        )
+
+        fun isValidTextChatModel(modelName: String): Boolean {
+            val lower = modelName.lowercase()
+            if (!lower.startsWith("gemini-")) return false
+            return EXCLUDED_KEYWORDS.none { lower.contains(it) }
+        }
+
+        private fun extractVersionScore(modelName: String): Int {
+            val match = Regex("""gemini-(\d+)(?:\.(\d+))?""").find(modelName.lowercase())
+                ?: return 0
+            val major = match.groupValues[1].toIntOrNull() ?: 0
+            val minor = match.groupValues[2].toIntOrNull() ?: 0
+            return major * 100 + minor
+        }
+
+        private fun capabilityTierScore(modelName: String): Int {
+            val lower = modelName.lowercase()
+            return when {
+                lower.contains("pro") -> 30
+                lower.contains("flash") && !lower.contains("lite") -> 20
+                lower.contains("flash-lite") || lower.contains("lite") -> 10
+                else -> 5
+            }
         }
     }
 }
