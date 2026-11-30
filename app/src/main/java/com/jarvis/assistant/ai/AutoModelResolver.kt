@@ -22,7 +22,6 @@ data class VoiceOption(
 
 data class ResolvedVoiceConfig(
     val isValid: Boolean,
-    val selectedModel: String = "eleven_multilingual_v2",
     val selectedVoiceId: String = "",
     val selectedVoiceName: String = "",
     val availableVoices: List<VoiceOption> = emptyList(),
@@ -70,21 +69,16 @@ class AutoModelResolver(
     }
 
     /**
-     * Validates an ElevenLabs API key, locks multilingual v2, and picks an appropriate Jarvis voice.
      */
-    suspend fun resolveElevenLabsConfig(apiKey: String): ResolvedVoiceConfig =
         withContext(Dispatchers.IO) {
             val cleanKey = apiKey.trim()
             if (cleanKey.isEmpty()) {
                 return@withContext ResolvedVoiceConfig(
                     isValid = false,
-                    errorMessage = "ElevenLabs API Key খালি রাখা যাবে না"
                 )
             }
 
             val request = Request.Builder()
-                .url("https://api.elevenlabs.io/v1/voices")
-                .addHeader("xi-api-key", cleanKey)
                 .get()
                 .build()
 
@@ -94,15 +88,12 @@ class AutoModelResolver(
                     if (!response.isSuccessful) {
                         return@withContext ResolvedVoiceConfig(
                             isValid = false,
-                            errorMessage = "ভুল ElevenLabs API Key (Error: ${response.code})"
                         )
                     }
-                    parseElevenLabsVoices(bodyStr)
                 }
             } catch (e: IOException) {
                 ResolvedVoiceConfig(
                     isValid = false,
-                    errorMessage = "ElevenLabs সার্ভারে কানেক্ট হচ্ছে না"
                 )
             }
         }
@@ -188,7 +179,6 @@ class AutoModelResolver(
             }
         }
 
-        internal fun parseElevenLabsVoices(bodyStr: String): ResolvedVoiceConfig {
             return try {
                 val json = JSONObject(bodyStr)
                 val voicesArray = json.optJSONArray("voices")
@@ -210,7 +200,6 @@ class AutoModelResolver(
                 if (voices.isEmpty()) {
                     return ResolvedVoiceConfig(
                         isValid = false,
-                        errorMessage = "ElevenLabs অ্যাকাউন্টে কোনো ভয়েস পাওয়া যায়নি"
                     )
                 }
 
@@ -221,7 +210,6 @@ class AutoModelResolver(
 
                 ResolvedVoiceConfig(
                     isValid = true,
-                    selectedModel = "eleven_multilingual_v2",
                     selectedVoiceId = preferred.id,
                     selectedVoiceName = preferred.name,
                     availableVoices = voices

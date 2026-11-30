@@ -461,12 +461,9 @@ private fun TopHudBar(
 
             HudStatusPill(
                 icon = Icons.Rounded.RecordVoiceOver,
-                label = if (uiState.elevenKeyInput.isNotBlank()) {
-                    "ElevenLabs: ${uiState.activeVoiceName}"
                 } else {
                     "Android TTS"
                 },
-                color = if (uiState.elevenKeyInput.isNotBlank()) HoloViolet else TextSecondary,
                 onClick = onOpenSettings
             )
 

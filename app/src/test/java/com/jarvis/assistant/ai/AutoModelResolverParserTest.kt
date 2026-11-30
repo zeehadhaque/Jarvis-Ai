@@ -59,7 +59,6 @@ class AutoModelResolverParserTest {
     }
 
     @Test
-    fun parseElevenLabsVoices_prefersAdamAndLocksMultilingualV2() {
         val sampleVoices = """
             {
               "voices": [
@@ -69,10 +68,8 @@ class AutoModelResolverParserTest {
             }
         """.trimIndent()
 
-        val result = AutoModelResolver.parseElevenLabsVoices(sampleVoices)
 
         assertTrue(result.isValid)
-        assertEquals("eleven_multilingual_v2", result.selectedModel)
         assertEquals("pNInz6obpgDQGcFmaJgB", result.selectedVoiceId)
         assertEquals("Adam", result.selectedVoiceName)
         assertEquals(2, result.availableVoices.size)

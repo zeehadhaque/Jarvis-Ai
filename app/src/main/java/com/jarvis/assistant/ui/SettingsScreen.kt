@@ -93,7 +93,6 @@ import com.jarvis.assistant.ui.theme.VoidBlack
 fun SettingsScreen(
     uiState: JarvisUiState,
     onBack: () -> Unit,
-    onSaveAndAutoConfigure: (geminiKey: String, elevenKey: String) -> Unit,
     onSelectModel: (String) -> Unit,
     onSelectVoice: (VoiceOption) -> Unit,
     onToggleTtsFallback: (Boolean) -> Unit,
@@ -103,11 +102,8 @@ fun SettingsScreen(
     var geminiKey by rememberSaveable(uiState.geminiKeyInput) {
         mutableStateOf(uiState.geminiKeyInput)
     }
-    var elevenKey by rememberSaveable(uiState.elevenKeyInput) {
-        mutableStateOf(uiState.elevenKeyInput)
     }
     var showGeminiKey by rememberSaveable { mutableStateOf(false) }
-    var showElevenKey by rememberSaveable { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -236,7 +232,6 @@ fun SettingsScreen(
                         }
                     }
 
-                    // 2. ElevenLabs Voice Engine Glass Card
                     GlassCard {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
@@ -247,7 +242,6 @@ fun SettingsScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "ElevenLabs Voice Core (ঐচ্ছিক)",
                                 color = HoloViolet,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold
@@ -256,22 +250,13 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.height(12.dp))
 
                         GlassApiKeyField(
-                            value = elevenKey,
-                            onValueChange = { elevenKey = it },
-                            label = "ElevenLabs API Key",
                             placeholder = "sk_... (ফাঁকা রাখলে Android TTS চলবে)",
-                            visible = showElevenKey,
-                            onToggleVisible = { showElevenKey = !showElevenKey },
                             accentColor = HoloViolet
                         )
 
                         Spacer(modifier = Modifier.height(10.dp))
 
                         AutoDiscoveryStatusIndicator(
-                            statusText = uiState.elevenStatusText,
-                            isResolving = uiState.isResolvingConfig && elevenKey.isNotBlank(),
-                            isConnected = elevenKey.isNotBlank() && uiState.elevenKeyInput.isNotBlank(),
-                            accentColor = if (uiState.elevenKeyInput.isNotBlank()) NeonEmerald else HoloViolet
                         )
 
                         if (uiState.availableVoices.isNotEmpty()) {
@@ -301,7 +286,6 @@ fun SettingsScreen(
                     // 3. Glowing Gradient CTA Button
                     SaveConfigButton(
                         isResolving = uiState.isResolvingConfig,
-                        onClick = { onSaveAndAutoConfigure(geminiKey, elevenKey) }
                     )
 
                     // 4. Voice Fallback & Phone Control Permissions Glass Card
@@ -327,7 +311,6 @@ fun SettingsScreen(
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = "ElevenLabs না থাকলে বা কোটা শেষ হলে ফোনের বিল্ট-ইন ভয়েস চালাবে",
                                     color = TextSecondary,
                                     fontSize = 12.sp
                                 )

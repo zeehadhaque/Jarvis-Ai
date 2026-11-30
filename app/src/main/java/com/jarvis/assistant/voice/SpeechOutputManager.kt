@@ -13,15 +13,11 @@ import java.util.UUID
 
 class SpeechOutputManager(
     context: Context,
-    initialElevenKey: String = "",
     initialVoiceId: String = "pNInz6obpgDQGcFmaJgB",
-    initialModelId: String = "eleven_multilingual_v2"
 ) {
     private val appContext = context.applicationContext
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val elevenLabsTTS = ElevenLabsTTS(
         context = appContext,
-        initialApiKey = initialElevenKey,
         initialVoiceId = initialVoiceId,
         initialModelId = initialModelId
     )
@@ -67,12 +63,10 @@ class SpeechOutputManager(
     }
 
     fun updateConfig(
-        elevenKey: String,
         voiceId: String,
         modelId: String,
         allowFallback: Boolean
     ) {
-        elevenLabsTTS.updateConfig(elevenKey, voiceId, modelId)
         useAndroidFallback = allowFallback
     }
 
@@ -82,15 +76,12 @@ class SpeechOutputManager(
 
         stop()
 
-        if (elevenLabsTTS.hasCredentials()) {
-            val result = elevenLabsTTS.speak(cleanText) { speaking ->
                 _isSpeaking.value = speaking
             }
             if (result.isSuccess) {
                 return null
             }
             if (!useAndroidFallback) {
-                return "ElevenLabs অডিও প্লে করা যায়নি: ${result.exceptionOrNull()?.localizedMessage ?: ""}"
             }
         }
 
@@ -129,7 +120,6 @@ class SpeechOutputManager(
     }
 
     fun stop() {
-        elevenLabsTTS.stop()
         mainHandler.post {
             try {
                 androidTts?.stop()
@@ -140,7 +130,6 @@ class SpeechOutputManager(
     }
 
     fun release() {
-        elevenLabsTTS.release()
         mainHandler.post {
             try {
                 androidTts?.stop()

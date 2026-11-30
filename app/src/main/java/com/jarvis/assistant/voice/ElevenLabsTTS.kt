@@ -18,11 +18,9 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-class ElevenLabsTTS(
     context: Context,
     initialApiKey: String = "",
     initialVoiceId: String = "pNInz6obpgDQGcFmaJgB",
-    initialModelId: String = "eleven_multilingual_v2",
     private val client: OkHttpClient = defaultClient()
 ) {
     private val appContext = context.applicationContext
@@ -35,12 +33,10 @@ class ElevenLabsTTS(
     private var voiceId: String = initialVoiceId.trim()
 
     @Volatile
-    private var modelId: String = initialModelId.trim().ifBlank { "eleven_multilingual_v2" }
 
     private var player: ExoPlayer? = null
     private var fileSlot = 0
 
-    fun updateConfig(apiKey: String, voiceId: String, modelId: String = "eleven_multilingual_v2") {
         this.apiKey = apiKey.trim()
         if (voiceId.isNotBlank()) {
             this.voiceId = voiceId.trim()
@@ -61,7 +57,6 @@ class ElevenLabsTTS(
         val currentModel = modelId
 
         if (currentKey.isBlank() || currentVoice.isBlank()) {
-            return@withContext Result.failure(IllegalStateException("ElevenLabs API key missing"))
         }
 
         val payload = JSONObject().apply {
@@ -77,8 +72,6 @@ class ElevenLabsTTS(
         }
 
         val request = Request.Builder()
-            .url("https://api.elevenlabs.io/v1/text-to-speech/$currentVoice")
-            .addHeader("xi-api-key", currentKey)
             .addHeader("Content-Type", "application/json")
             .addHeader("Accept", "audio/mpeg")
             .post(payload.toString().toRequestBody("application/json".toMediaType()))
@@ -89,7 +82,6 @@ class ElevenLabsTTS(
                 if (!response.isSuccessful) {
                     val err = response.body?.string().orEmpty()
                     return@withContext Result.failure(
-                        IOException("ElevenLabs error ${response.code}: $err")
                     )
                 }
 

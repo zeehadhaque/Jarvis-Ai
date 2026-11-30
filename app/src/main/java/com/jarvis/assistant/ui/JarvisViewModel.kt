@@ -43,18 +43,15 @@ data class JarvisUiState(
     val hasMicPermission: Boolean = false,
     val hasCallPermission: Boolean = false,
     val geminiKeyInput: String = "",
-    val elevenKeyInput: String = "",
     val hasGeminiKeySaved: Boolean = false,
     val activeGeminiModel: String = "gemini-2.5-flash",
     val availableGeminiModels: List<String> = emptyList(),
-    val activeElevenModel: String = "eleven_multilingual_v2",
     val activeVoiceId: String = "pNInz6obpgDQGcFmaJgB",
     val activeVoiceName: String = "Adam",
     val availableVoices: List<VoiceOption> = emptyList(),
     val useAndroidTtsFallback: Boolean = true,
     val isResolvingConfig: Boolean = false,
     val geminiStatusText: String = "",
-    val elevenStatusText: String = ""
 )
 
 class JarvisViewModel(application: Application) : AndroidViewModel(application) {
@@ -73,30 +70,21 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
 
     private val speechOutputManager = SpeechOutputManager(
         context = appContext,
-        initialElevenKey = initialSettings.elevenLabsApiKey,
-        initialVoiceId = initialSettings.elevenLabsVoiceId,
-        initialModelId = initialSettings.elevenLabsModel
     )
 
     private val _uiState = MutableStateFlow(
         JarvisUiState(
             selectedLanguage = SpeechLanguage.fromTag(initialSettings.speechLanguageTag),
             geminiKeyInput = initialSettings.geminiApiKey,
-            elevenKeyInput = initialSettings.elevenLabsApiKey,
             hasGeminiKeySaved = initialSettings.geminiApiKey.isNotBlank(),
             activeGeminiModel = initialSettings.geminiModel,
             availableGeminiModels = initialSettings.availableModels,
-            activeElevenModel = initialSettings.elevenLabsModel,
-            activeVoiceId = initialSettings.elevenLabsVoiceId,
-            activeVoiceName = initialSettings.elevenLabsVoiceName,
             useAndroidTtsFallback = initialSettings.useAndroidTtsFallback,
             geminiStatusText = if (initialSettings.geminiApiKey.isNotBlank()) {
                 "কানেক্টেড: ${initialSettings.geminiModel}"
             } else {
                 "Gemini API Key সেট করা হয়নি"
             },
-            elevenStatusText = if (initialSettings.elevenLabsApiKey.isNotBlank()) {
-                "ভয়েস রেডি: ${initialSettings.elevenLabsVoiceName} (${initialSettings.elevenLabsModel})"
             } else {
                 "ঐচ্ছিক: না দিলে Android TTS ব্যবহার হবে"
             }
@@ -108,9 +96,6 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
 
     init {
         speechOutputManager.updateConfig(
-            elevenKey = initialSettings.elevenLabsApiKey,
-            voiceId = initialSettings.elevenLabsVoiceId,
-            modelId = initialSettings.elevenLabsModel,
             allowFallback = initialSettings.useAndroidTtsFallback
         )
         refreshSystemPermissions()
@@ -231,18 +216,13 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         JarvisAccessibilityService.openAccessibilitySettings(appContext)
     }
 
-    fun saveAndAutoConfigure(geminiKey: String, elevenKey: String) {
         val cleanGeminiKey = geminiKey.trim()
-        val cleanElevenKey = elevenKey.trim()
 
         _uiState.update {
             it.copy(
                 geminiKeyInput = cleanGeminiKey,
-                elevenKeyInput = cleanElevenKey,
                 isResolvingConfig = true,
                 geminiStatusText = "Gemini API Key যাচাই করা হচ্ছে...",
-                elevenStatusText = if (cleanElevenKey.isNotEmpty()) {
-                    "ElevenLabs ভয়েস লোড হচ্ছে..."
                 } else {
                     "Android ডিফল্ট TTS চালু আছে"
                 }
@@ -251,14 +231,11 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
 
         viewModelScope.launch {
             val geminiDeferred = async { modelResolver.resolveGeminiModel(cleanGeminiKey) }
-            val elevenDeferred = if (cleanElevenKey.isNotEmpty()) {
-                async { modelResolver.resolveElevenLabsConfig(cleanElevenKey) }
             } else {
                 null
             }
 
             val geminiConfig = geminiDeferred.await()
-            val elevenConfig = elevenDeferred?.await()
 
             if (geminiConfig.isValid) {
                 preferences.saveGeminiConfig(
@@ -273,30 +250,16 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
                 )
             }
 
-            if (cleanElevenKey.isEmpty()) {
-                preferences.saveElevenLabsConfig(
                     apiKey = "",
-                    selectedModel = "eleven_multilingual_v2",
                     voiceId = _uiState.value.activeVoiceId,
                     voiceName = _uiState.value.activeVoiceName
                 )
                 speechOutputManager.updateConfig(
-                    elevenKey = "",
                     voiceId = _uiState.value.activeVoiceId,
-                    modelId = "eleven_multilingual_v2",
                     allowFallback = _uiState.value.useAndroidTtsFallback
                 )
-            } else if (elevenConfig != null && elevenConfig.isValid) {
-                preferences.saveElevenLabsConfig(
-                    apiKey = cleanElevenKey,
-                    selectedModel = elevenConfig.selectedModel,
-                    voiceId = elevenConfig.selectedVoiceId,
-                    voiceName = elevenConfig.selectedVoiceName
                 )
                 speechOutputManager.updateConfig(
-                    elevenKey = cleanElevenKey,
-                    voiceId = elevenConfig.selectedVoiceId,
-                    modelId = elevenConfig.selectedModel,
                     allowFallback = _uiState.value.useAndroidTtsFallback
                 )
             }
@@ -312,15 +275,6 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
                     } else {
                         geminiConfig.errorMessage ?: "Gemini কনফিগার করা যায়নি"
                     },
-                    activeElevenModel = if (elevenConfig?.isValid == true) elevenConfig.selectedModel else state.activeElevenModel,
-                    activeVoiceId = if (elevenConfig?.isValid == true) elevenConfig.selectedVoiceId else state.activeVoiceId,
-                    activeVoiceName = if (elevenConfig?.isValid == true) elevenConfig.selectedVoiceName else state.activeVoiceName,
-                    availableVoices = if (elevenConfig?.isValid == true) elevenConfig.availableVoices else emptyList(),
-                    elevenStatusText = when {
-                        cleanElevenKey.isEmpty() -> "ElevenLabs কী ফাঁকা — Android TTS ফলব্যাক ব্যবহার হবে"
-                        elevenConfig?.isValid == true ->
-                            "ভয়েস রেডি: ${elevenConfig.selectedVoiceName} (${elevenConfig.selectedModel})"
-                        else -> elevenConfig?.errorMessage ?: "ElevenLabs ভয়েস লোড করা যায়নি"
                     }
                 )
             }
@@ -342,25 +296,18 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun selectElevenVoice(voice: VoiceOption) {
         val state = _uiState.value
-        preferences.saveElevenLabsConfig(
-            apiKey = state.elevenKeyInput,
-            selectedModel = state.activeElevenModel,
             voiceId = voice.id,
             voiceName = voice.name
         )
         speechOutputManager.updateConfig(
-            elevenKey = state.elevenKeyInput,
             voiceId = voice.id,
-            modelId = state.activeElevenModel,
             allowFallback = state.useAndroidTtsFallback
         )
         _uiState.update {
             it.copy(
                 activeVoiceId = voice.id,
                 activeVoiceName = voice.name,
-                elevenStatusText = "ভয়েস রেডি: ${voice.name} (${state.activeElevenModel})"
             )
         }
     }
@@ -369,9 +316,7 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         preferences.saveTtsFallback(enabled)
         val state = _uiState.value
         speechOutputManager.updateConfig(
-            elevenKey = state.elevenKeyInput,
             voiceId = state.activeVoiceId,
-            modelId = state.activeElevenModel,
             allowFallback = enabled
         )
         _uiState.update { it.copy(useAndroidTtsFallback = enabled) }
