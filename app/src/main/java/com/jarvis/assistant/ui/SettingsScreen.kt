@@ -520,3 +520,5 @@ private fun PermissionStatusRow(
         )
     }
 }
+
+// release-sync: 2026-11-30T14:22:06Z
