@@ -119,6 +119,7 @@ class MainActivity : ComponentActivity() {
                                         try {
                                             speechDialogLauncher.launch(viewModel.buildSpeechDialogIntent())
                                         } catch (_: Exception) {
+                                            viewModel.reportSpeechFallbackUnavailable()
                                         }
                                     }
                                 )

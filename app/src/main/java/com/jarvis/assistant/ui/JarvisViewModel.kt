@@ -174,6 +174,8 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun reportSpeechFallbackUnavailable() = voiceInputManager.reportFallbackUnavailable()
+
     fun clearVoiceError() {
         voiceInputManager.clearError()
     }

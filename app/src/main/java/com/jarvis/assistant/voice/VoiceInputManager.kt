@@ -61,6 +61,16 @@ class VoiceInputManager(context: Context) {
         }
     }
 
+    fun reportFallbackUnavailable() {
+        _state.update {
+            it.copy(
+                isListening = false,
+                rmsNormalized = 0f,
+                errorMessage = "ফোনে Google Voice Search বন্ধ আছে; Settings > Apps > Google চালু করুন।"
+            )
+        }
+    }
+
     fun startListening(
         languageTag: String,
         onFallbackToSystemDialog: () -> Unit = {},
@@ -113,10 +123,15 @@ class VoiceInputManager(context: Context) {
 
                 override fun onError(error: Int) {
                     if (hasDeliveredResult) return
-                    // On Xiaomi/MIUI & restricted ROMs, Code 10 (ERROR_INSUFFICIENT_PERMISSIONS) occurs on inline recognizer;
-                    // automatically fall back to native Android speech dialog!
-                    if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ||
-                        error == SpeechRecognizer.ERROR_CLIENT
+                    // Code 5 (CLIENT), 9 (INSUFFICIENT_PERMISSIONS), 10 (TOO_MANY_REQUESTS),
+                    // 11 (SERVER_DISCONNECTED), 12/13 (LANGUAGE_NOT_SUPPORTED/UNAVAILABLE):
+                    // automatically fall back to native Android speech dialog
+                    if (error == SpeechRecognizer.ERROR_CLIENT ||
+                        error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ||
+                        error == 10 ||
+                        error == 11 ||
+                        error == 12 ||
+                        error == 13
                     ) {
                         _state.update {
                             it.copy(
