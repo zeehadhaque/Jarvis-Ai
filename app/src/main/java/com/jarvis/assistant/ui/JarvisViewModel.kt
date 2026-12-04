@@ -1,5 +1,7 @@
 package com.jarvis.assistant.ui
 
+data class VoiceOption(val id: String, val name: String)
+
 import android.Manifest
 import android.app.Application
 import android.content.Intent
@@ -9,7 +11,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.jarvis.assistant.ai.AutoModelResolver
 import com.jarvis.assistant.ai.JarvisBrain
-import com.jarvis.assistant.ai.VoiceOption
 import com.jarvis.assistant.data.JarvisPreferences
 import com.jarvis.assistant.data.JarvisSettings
 import com.jarvis.assistant.service.JarvisAccessibilityService
@@ -139,8 +140,11 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun checkForAppUpdates()
-        viewModelScope.launch { while (true) { kotlinx.coroutines.delay(900_000L); appUpdateManager.checkForUpdates(silent = true) } } {
+    fun checkForAppUpdates() {
+        viewModelScope.launch {
+            appUpdateManager.checkForUpdates(silent = false)
+        }
+    }
         viewModelScope.launch { appUpdateManager.checkForUpdates(silent = false) }
     }
 

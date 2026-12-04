@@ -90,17 +90,8 @@ class MainActivity : ComponentActivity() {
 
                 if (showSettings) {
                     SettingsScreen(
-                        uiState = uiState,
-                        updateState = updateState,
-                        onBack = { showSettings = false },
-                        onSaveAndAutoConfigure = { gKey, eKey, bnV, hiV, urV, enV -> viewModel.saveAndAutoConfigure(gKey, eKey, bnV, hiV, urV, enV) },
-                        onSelectModel = viewModel::selectGeminiModel,
-                        onSelectVoice = viewModel::selectElevenVoice,
-                        onToggleTtsFallback = viewModel::setAndroidTtsFallback,
-                        onRequestPermissions = requestPermissions,
-                        onOpenAccessibilitySettings = viewModel::openAccessibilitySettings,
-                        onCheckUpdates = viewModel::checkForAppUpdates,
-                        onTriggerAutoUpdate = viewModel::triggerAutoUpdate
+                        viewModel = viewModel,
+                        onBack = { showSettings = false }
                     )
                 } else {
                     Box(modifier = Modifier.fillMaxSize()) {

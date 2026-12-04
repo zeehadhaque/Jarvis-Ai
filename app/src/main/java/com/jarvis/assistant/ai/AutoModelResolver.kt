@@ -11,7 +11,9 @@ data class ModelResolutionResult(
     val success: Boolean,
     val selectedModel: String,
     val availableModels: List<String>,
-    val statusMessage: String
+    val statusMessage: String,
+    val isValid: Boolean = success,
+    val errorMessage: String = if (success) "" else statusMessage
 )
 
 fun isValidTextChatModel(modelId: String): Boolean {

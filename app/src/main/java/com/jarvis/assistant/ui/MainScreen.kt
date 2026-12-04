@@ -1,6 +1,6 @@
 package com.jarvis.assistant.ui
 import com.jarvis.assistant.ui.theme.UltronPalette
-import UltronPalette
+import com.jarvis.assistant.ui.theme.UltronPalette
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -179,7 +179,6 @@ fun MainScreen(
                         .padding(horizontal = 16.dp, vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    com.jarvis.assistant.ui.hud.UltronLiveUpdateCard(state = updateState, onInstallClick = { viewModel.triggerAutoUpdate() })
                 JarvisOrb(
                         isListening = voiceState.isListening,
                         isProcessing = uiState.isProcessingCommand,
