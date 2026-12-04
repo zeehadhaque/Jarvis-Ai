@@ -145,8 +145,6 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
             appUpdateManager.checkForUpdates(silent = false)
         }
     }
-        viewModelScope.launch { appUpdateManager.checkForUpdates(silent = false) }
-    }
 
     fun triggerAutoUpdate() {
         viewModelScope.launch { appUpdateManager.downloadAndInstallUpdate() }

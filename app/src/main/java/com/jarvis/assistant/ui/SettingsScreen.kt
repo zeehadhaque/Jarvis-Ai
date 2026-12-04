@@ -98,7 +98,7 @@ fun SettingsScreen(
                         accentColor = UltronPalette.ElectricCyan,
                         badgeText = uiState.activeGeminiModel.take(14),
                         index = 1,
-                        onClick = { viewModel.saveAndAutoConfigure(apiKey, elevenKey, banglaVoice) }
+                        onClick = { viewModel.saveAndAutoConfigure(apiKey, elevenKey, banglaVoice, uiState.hindiVoiceId, uiState.urduVoiceId, uiState.englishVoiceId) }
                     )
                 }
 
