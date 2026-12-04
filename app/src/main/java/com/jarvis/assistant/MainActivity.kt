@@ -42,7 +42,7 @@ import com.jarvis.assistant.ui.ZeeAiViewModel
 import com.jarvis.assistant.ui.MainScreen
 import com.jarvis.assistant.ui.SettingsScreen
 import com.jarvis.assistant.ui.theme.ZeeAiAssistantTheme
-import com.jarvis.assistant.ui.theme.ZeeAiPalette
+import com.jarvis.assistant.ui.theme.com.jarvis.assistant.ui.theme.UltronPalette
 
 class MainActivity : ComponentActivity() {
     private val viewModel: ZeeAiViewModel by viewModels()
@@ -154,7 +154,7 @@ class MainActivity : ComponentActivity() {
                                         text = updateState.statusMessage.ifBlank {
                                             "নতুন আপডেট পাওয়া গেছে! ট্যাপ করে ইনস্টল করুন"
                                         },
-                                        color = ZeeAiPalette.TextPrimary,
+                                        color = com.jarvis.assistant.ui.theme.UltronPalette.TextPrimary,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.SemiBold
                                     )
