@@ -1,4 +1,4 @@
-name: Build Jarvis APK
+name: Build ZeeAi APK
 
 on:
   push:
@@ -35,7 +35,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: JarvisAssistant-APK
+          name: ZeeAiAssistant-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
@@ -45,7 +45,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
-          TITLE="Jarvis Assistant v1.1.${{ github.run_number }} (Build #${{ github.run_number }})"
+          TITLE="ZeeAi — Ultron Edition v1.1.${{ github.run_number }} (Build #${{ github.run_number }})"
           NOTES="Latest build from commit ${{ github.sha }} at $(date -u '+%Y-%m-%d %H:%M UTC')"
           if gh release view v0.1.0-debug >/dev/null 2>&1; then
             gh release edit v0.1.0-debug --title "$TITLE" --notes "$NOTES"
