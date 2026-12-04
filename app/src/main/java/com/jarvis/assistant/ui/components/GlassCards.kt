@@ -12,12 +12,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
     glowColor: Color = Color(0xFF00F0FF),
+    shape: Shape = CutCornerShape(topStart = 14.dp, bottomEnd = 14.dp, topEnd = 4.dp, bottomStart = 4.dp),
+    contentPadding: Dp = 14.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val inf = rememberInfiniteTransition(label = "hud_card")
@@ -27,7 +31,6 @@ fun GlassCard(
         animationSpec = infiniteRepeatable(tween(2200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "border_pulse"
     )
-    val shape = CutCornerShape(topStart = 14.dp, bottomEnd = 14.dp, topEnd = 4.dp, bottomStart = 4.dp)
 
     Column(
         modifier = modifier
@@ -50,7 +53,7 @@ fun GlassCard(
                 ),
                 shape = shape
             )
-            .padding(14.dp),
+            .padding(contentPadding),
         content = content
     )
 }

@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -24,9 +25,12 @@ fun JarvisOrb(
     isSpeaking: Boolean = false,
     isProcessing: Boolean = false,
     rmsLevel: Float = 0f,
+    rmsNormalized: Float? = null,
+    orbSize: Dp = 190.dp,
     onClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val effectiveRms = rmsNormalized ?: rmsLevel
     val inf = rememberInfiniteTransition(label = "ultron_orb")
     val rotCW by inf.animateFloat(
         initialValue = 0f,
@@ -54,19 +58,18 @@ fun JarvisOrb(
         else -> Color(0xFFFF2A3C)
     }
     val secondaryColor = if (isListening) Color(0xFFFF2A3C) else Color(0xFF00F0FF)
-    val energyScale = (corePulse + (rmsLevel * 0.25f)).coerceIn(0.85f, 1.35f)
+    val energyScale = (corePulse + (effectiveRms * 0.25f)).coerceIn(0.85f, 1.35f)
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .size(190.dp)
+            .size(orbSize)
             .clickable { onClick() }
     ) {
-        Canvas(modifier = Modifier.size(190.dp)) {
+        Canvas(modifier = Modifier.size(orbSize)) {
             val c = center
             val r = size.minDimension / 2f
 
-            // Outer Plasma Halo
             drawCircle(
                 brush = Brush.radialGradient(
                     listOf(activeColor.copy(alpha = 0.36f), secondaryColor.copy(alpha = 0.08f), Color.Transparent),
@@ -77,7 +80,6 @@ fun JarvisOrb(
                 center = c
             )
 
-            // Outer Segmented HUD Gyro Ring (Clockwise)
             rotate(rotCW, pivot = c) {
                 val arcR = r * 0.84f
                 for (i in 0 until 4) {
@@ -93,7 +95,6 @@ fun JarvisOrb(
                 }
             }
 
-            // Inner High-Speed Targeting Ring (Counter-Clockwise)
             rotate(rotCCW, pivot = c) {
                 val innerR = r * 0.66f
                 for (i in 0 until 6) {
@@ -109,7 +110,6 @@ fun JarvisOrb(
                 }
             }
 
-            // Ultron Singularity Core
             drawCircle(
                 brush = Brush.radialGradient(
                     listOf(Color.White, activeColor, Color(0xFF1A0408)),

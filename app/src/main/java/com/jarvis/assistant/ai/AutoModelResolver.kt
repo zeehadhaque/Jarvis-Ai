@@ -14,11 +14,33 @@ data class ModelResolutionResult(
     val statusMessage: String
 )
 
+fun isValidTextChatModel(modelId: String): Boolean {
+    val low = modelId.lowercase().trim()
+    return low.startsWith("gemini-") &&
+        !low.contains("argon") &&
+        !low.contains("embedding") &&
+        !low.contains("aqa") &&
+        !low.contains("imagen") &&
+        !low.contains("veo") &&
+        !low.contains("tts")
+}
+
 class AutoModelResolver {
+    companion object {
+        fun isValidTextChatModel(modelId: String): Boolean =
+            com.jarvis.assistant.ai.isValidTextChatModel(modelId)
+    }
+
+    fun isValidTextChatModel(modelId: String): Boolean =
+        com.jarvis.assistant.ai.isValidTextChatModel(modelId)
+
     private val client = OkHttpClient.Builder()
         .connectTimeout(6, TimeUnit.SECONDS)
         .readTimeout(6, TimeUnit.SECONDS)
         .build()
+
+    suspend fun resolveGeminiModel(apiKey: String): ModelResolutionResult =
+        resolveLatestModel(apiKey)
 
     suspend fun resolveLatestModel(apiKey: String): ModelResolutionResult = withContext(Dispatchers.IO) {
         val cleanKey = apiKey.trim()
@@ -44,7 +66,7 @@ class AutoModelResolver {
                         if (!methods.contains("generateContent")) continue
                         val id = obj.optString("name").removePrefix("models/").trim()
                         val low = id.lowercase()
-                        if (low.startsWith("gemini-") && !low.contains("argon") && !low.contains("pro") && !low.contains("embedding") && !low.contains("tts")) {
+                        if (isValidTextChatModel(id) && !low.contains("pro")) {
                             valid.add(id)
                         }
                     }
