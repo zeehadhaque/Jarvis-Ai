@@ -207,7 +207,7 @@ class JarvisLiveService : Service() {
                 }
 
                 if (spoken.isNotBlank()) {
-                    handleCommand(spoken, resumeListeningAfter = true)
+                    if (!com.jarvis.assistant.secretary.SecretaryCoordinator.submitClarification(spoken)) { handleCommand(spoken, resumeListeningAfter = true) }
                 } else if (_isAlwaysOnActive.value) {
                     scheduleNextListen(250L)
                 }

@@ -54,7 +54,7 @@ class AppUpdateManager(context: Context) {
 
         try {
             val request = Request.Builder()
-                .url("https://api.github.com/repos/zeehadhaque/ZeeAi/releases/tags/v0.1.0-debug")
+                .url("https://api.github.com/repos/zeehadhaque/ZeeAi/releases/latest")
                 .header("Accept", "application/vnd.github+json")
                 .build()
 

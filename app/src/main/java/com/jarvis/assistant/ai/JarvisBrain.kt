@@ -290,4 +290,34 @@ class JarvisBrain(
             }
         }
     }
+
+    suspend fun askRawJson(rawPrompt: String): String = withContext(Dispatchers.IO) {
+        val key = geminiApiKey
+        if (key.isBlank()) return@withContext "{\"status\":\"DONE\",\"speech\":\"Boss, Settings theke Gemini API Key set korun.\"}"
+        val bodyJson = JSONObject().apply {
+            put("contents", org.json.JSONArray().put(
+                JSONObject().put("parts", org.json.JSONArray().put(JSONObject().put("text", rawPrompt)))
+            ))
+        }
+        val mediaType = "application/json; charset=utf-8".toMediaType()
+        val bodyBytes = bodyJson.toString().toByteArray(Charsets.UTF_8)
+        for (model in fallbackModels.take(3)) {
+            val req = Request.Builder()
+                .url("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$key")
+                .post(bodyBytes.toRequestBody(mediaType))
+                .build()
+            try {
+                client.newCall(req).execute().use { resp ->
+                    if (resp.isSuccessful) {
+                        val text = JSONObject(resp.body?.string().orEmpty())
+                            .optJSONArray("candidates")?.optJSONObject(0)
+                            ?.optJSONObject("content")?.optJSONArray("parts")
+                            ?.optJSONObject(0)?.optString("text").orEmpty()
+                        if (text.isNotBlank()) return@withContext text
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+        "{\"status\":\"DONE\",\"speech\":\"Boss, network ba API quota somossa hocche.\"}"
+    }
 }

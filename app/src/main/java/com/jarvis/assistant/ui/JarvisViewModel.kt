@@ -189,6 +189,7 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
     fun submitCommand(rawPrompt: String) {
         val prompt = rawPrompt.trim()
         if (prompt.isEmpty()) return
+        if (com.jarvis.assistant.secretary.SecretaryCoordinator.submitClarification(prompt)) return
 
         if (JarvisLiveService.isAlwaysOnActive.value) {
             val intent = Intent(appContext, JarvisLiveService::class.java).apply {
