@@ -87,16 +87,16 @@ import com.jarvis.assistant.ui.components.GlassChatBubble
 import com.jarvis.assistant.ui.components.ZeeAiOrb
 import com.jarvis.assistant.ui.components.SpringPillChip
 import com.jarvis.assistant.ui.theme.AmberWarning
-import com.jarvis.assistant.ui.theme.ArcCyan
+import com.jarvis.assistant.ui.theme.com.jarvis.assistant.ui.theme.UltronPalette.ElectricCyan
 import com.jarvis.assistant.ui.theme.CrimsonPulse
 import com.jarvis.assistant.ui.theme.DeepSpaceNavy
 import com.jarvis.assistant.ui.theme.GlassBorderBrush
 import com.jarvis.assistant.ui.theme.GlassSurface
-import com.jarvis.assistant.ui.theme.HoloViolet
+import com.jarvis.assistant.ui.theme.com.jarvis.assistant.ui.theme.UltronPalette.CrimsonCore
 import com.jarvis.assistant.ui.theme.NeonEmerald
 import com.jarvis.assistant.ui.theme.TextPrimary
 import com.jarvis.assistant.ui.theme.TextSecondary
-import com.jarvis.assistant.ui.theme.VoidBlack
+import com.jarvis.assistant.ui.theme.com.jarvis.assistant.ui.theme.UltronPalette.ObsidianDeep
 import com.jarvis.assistant.voice.SpeechLanguage
 import com.jarvis.assistant.voice.VoiceInputState
 
@@ -137,7 +137,7 @@ fun MainScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(VoidBlack)
+            .background(com.jarvis.assistant.ui.theme.UltronPalette.ObsidianDeep)
     ) {
         AmbientVoidBackdrop()
 
@@ -202,9 +202,9 @@ fun MainScreen(
                     val statusColor by animateColorAsState(
                         targetValue = when {
                             voiceState.isListening -> CrimsonPulse
-                            uiState.isProcessingCommand -> HoloViolet
+                            uiState.isProcessingCommand -> com.jarvis.assistant.ui.theme.UltronPalette.CrimsonCore
                             isSpeaking -> NeonEmerald
-                            else -> ArcCyan
+                            else -> com.jarvis.assistant.ui.theme.UltronPalette.ElectricCyan
                         },
                         animationSpec = tween(300),
                         label = "hud_status_color"
@@ -353,7 +353,7 @@ private fun AmbientVoidBackdrop() {
     Canvas(modifier = Modifier.fillMaxSize()) {
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(ArcCyan.copy(alpha = 0.11f), Color.Transparent),
+                colors = listOf(com.jarvis.assistant.ui.theme.UltronPalette.ElectricCyan.copy(alpha = 0.11f), Color.Transparent),
                 center = Offset(size.width * 0.5f, size.height * 0.24f),
                 radius = size.maxDimension * 0.55f
             ),
@@ -362,7 +362,7 @@ private fun AmbientVoidBackdrop() {
         )
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(HoloViolet.copy(alpha = 0.12f), Color.Transparent),
+                colors = listOf(com.jarvis.assistant.ui.theme.UltronPalette.CrimsonCore.copy(alpha = 0.12f), Color.Transparent),
                 center = Offset(size.width * 0.85f, size.height * 0.82f),
                 radius = size.maxDimension * 0.45f
             ),
@@ -396,7 +396,7 @@ private fun TopHudBar(
                 val dotColor = when {
                     isListening -> CrimsonPulse
                     isSpeaking -> NeonEmerald
-                    uiState.hasGeminiKeySaved -> ArcCyan
+                    uiState.hasGeminiKeySaved -> com.jarvis.assistant.ui.theme.UltronPalette.ElectricCyan
                     else -> AmberWarning
                 }
                 Box(
@@ -409,7 +409,7 @@ private fun TopHudBar(
                 Column {
                     Text(
                         text = "J.A.R.V.I.S.",
-                        color = ArcCyan,
+                        color = com.jarvis.assistant.ui.theme.UltronPalette.ElectricCyan,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 2.sp
@@ -439,7 +439,7 @@ private fun TopHudBar(
                 GlassIconButton(
                     icon = Icons.Rounded.Settings,
                     contentDescription = "Settings",
-                    tint = ArcCyan,
+                    tint = com.jarvis.assistant.ui.theme.UltronPalette.ElectricCyan,
                     onClick = onOpenSettings
                 )
             }
@@ -456,14 +456,14 @@ private fun TopHudBar(
             HudStatusPill(
                 icon = Icons.Rounded.AutoAwesome,
                 label = if (uiState.hasGeminiKeySaved) uiState.activeGeminiModel else "No API Key",
-                color = if (uiState.hasGeminiKeySaved) ArcCyan else AmberWarning,
+                color = if (uiState.hasGeminiKeySaved) com.jarvis.assistant.ui.theme.UltronPalette.ElectricCyan else AmberWarning,
                 onClick = onOpenSettings
             )
 
             HudStatusPill(
                 icon = Icons.Rounded.RecordVoiceOver,
                 label = "Multilingual TTS",
-                color = ArcCyan,
+                color = com.jarvis.assistant.ui.theme.UltronPalette.ElectricCyan,
                 onClick = onOpenSettings
             )
 
@@ -568,7 +568,7 @@ private fun HudWarningSection(
             GlassAlertPill(
                 text = "ভয়েস কমান্ডের জন্য মাইক্রোফোন পারমিশন দিন।",
                 actionLabel = "Allow",
-                accentColor = ArcCyan,
+                accentColor = com.jarvis.assistant.ui.theme.UltronPalette.ElectricCyan,
                 onAction = onRequestMicPermission
             )
         }
@@ -614,7 +614,7 @@ private fun LanguageAndQuickActionChips(
                 SpringPillChip(
                     label = lang.label,
                     selected = lang == selectedLanguage,
-                    accentColor = ArcCyan,
+                    accentColor = com.jarvis.assistant.ui.theme.UltronPalette.ElectricCyan,
                     onClick = { onSelectLanguage(lang) }
                 )
             }
@@ -637,7 +637,7 @@ private fun LanguageAndQuickActionChips(
                     SpringPillChip(
                         label = label,
                         selected = false,
-                        accentColor = HoloViolet,
+                        accentColor = com.jarvis.assistant.ui.theme.UltronPalette.CrimsonCore,
                         onClick = { onQuickCommand(prompt) }
                     )
                 }
@@ -655,7 +655,7 @@ private fun StandbyWelcomeGlassCard(modifier: Modifier = Modifier) {
     ) {
         Text(
             text = "Arc Core সক্রিয় আছে",
-            color = ArcCyan,
+            color = com.jarvis.assistant.ui.theme.UltronPalette.ElectricCyan,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
@@ -686,7 +686,7 @@ private fun ProcessingGlassPill() {
         CircularProgressIndicator(
             modifier = Modifier.size(14.dp),
             strokeWidth = 2.dp,
-            color = HoloViolet
+            color = com.jarvis.assistant.ui.theme.UltronPalette.CrimsonCore
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
@@ -761,7 +761,7 @@ private fun FloatingGlassBottomDock(
                         color = TextPrimary,
                         fontSize = 14.sp
                     ),
-                    cursorBrush = SolidColor(ArcCyan),
+                    cursorBrush = SolidColor(com.jarvis.assistant.ui.theme.UltronPalette.ElectricCyan),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(onSend = { onSend() }),
                     modifier = Modifier.fillMaxWidth()
@@ -774,14 +774,14 @@ private fun FloatingGlassBottomDock(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(CircleShape)
-                        .background(ArcCyan.copy(alpha = 0.16f))
-                        .border(1.dp, ArcCyan.copy(alpha = 0.5f), CircleShape)
+                        .background(com.jarvis.assistant.ui.theme.UltronPalette.ElectricCyan.copy(alpha = 0.16f))
+                        .border(1.dp, com.jarvis.assistant.ui.theme.UltronPalette.ElectricCyan.copy(alpha = 0.5f), CircleShape)
                         .clickable(enabled = !isProcessing, onClick = onSend)
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.Send,
                         contentDescription = "Send",
-                        tint = ArcCyan,
+                        tint = com.jarvis.assistant.ui.theme.UltronPalette.ElectricCyan,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -815,9 +815,9 @@ private fun FloatingGlassBottomDock(
                     .background(
                         Brush.linearGradient(
                             if (isListening) {
-                                listOf(CrimsonPulse, HoloViolet)
+                                listOf(CrimsonPulse, com.jarvis.assistant.ui.theme.UltronPalette.CrimsonCore)
                             } else {
-                                listOf(ArcCyan, HoloViolet)
+                                listOf(com.jarvis.assistant.ui.theme.UltronPalette.ElectricCyan, com.jarvis.assistant.ui.theme.UltronPalette.CrimsonCore)
                             }
                         )
                     )
@@ -830,7 +830,7 @@ private fun FloatingGlassBottomDock(
                 Icon(
                     imageVector = if (isListening) Icons.Rounded.Stop else Icons.Rounded.Mic,
                     contentDescription = if (isListening) "Stop Listening" else "Voice Input",
-                    tint = VoidBlack,
+                    tint = com.jarvis.assistant.ui.theme.UltronPalette.ObsidianDeep,
                     modifier = Modifier.size(22.dp)
                 )
             }
