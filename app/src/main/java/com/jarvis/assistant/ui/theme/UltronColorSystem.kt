@@ -19,6 +19,18 @@ object UltronPalette {
     val PanelGradient = Brush.verticalGradient(listOf(Color(0xE60D1426), Color(0xF2060A14)))
 }
 
+val AmberWarning = UltronPalette.PlasmaAmber
+val GlassSurface = UltronPalette.CarbonPanel
+val GlassBorderBrush = UltronPalette.CrimsonCyanBrush
+val DeepSpaceNavy = UltronPalette.ElevatedHud
+val TextPrimary = UltronPalette.TextPrimary
+val TextSecondary = UltronPalette.TextMuted
+val NeonEmerald = UltronPalette.EmeraldOk
+val CrimsonPulse = UltronPalette.CrimsonCore
+val ArcCyan = UltronPalette.ElectricCyan
+val HoloViolet = UltronPalette.CrimsonCore
+val VoidBlack = UltronPalette.ObsidianDeep
+
 val UltronDarkScheme = darkColorScheme(
     primary = UltronPalette.CrimsonCore,
     secondary = UltronPalette.ElectricCyan,

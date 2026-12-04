@@ -1,6 +1,6 @@
 package com.jarvis.assistant.ai
 
-import com.jarvis.assistant.service.ZeeAiAccessibilityService
+import com.jarvis.assistant.service.JarvisAccessibilityService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -20,7 +20,7 @@ data class ZeeAiBrainResult(
     val isError: Boolean = false
 )
 
-class ZeeAiBrain(
+class JarvisBrain(
     private val offlineEngine: com.jarvis.assistant.offline.OfflineGemmaEngine? = null,
     initialApiKey: String = "",
     initialModel: String = DEFAULT_FALLBACK_MODELS.first(),
@@ -87,7 +87,7 @@ class ZeeAiBrain(
 
         val needsScreen = isScreenOrAppCommand(cleanPrompt)
         val screenContext = if (needsScreen) {
-            ZeeAiAccessibilityService.instance?.getScreenSummary().orEmpty()
+            JarvisAccessibilityService.instance?.getScreenSummary().orEmpty()
         } else ""
 
         val enrichedPrompt = if (screenContext.isNotBlank()) {

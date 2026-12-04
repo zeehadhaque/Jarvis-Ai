@@ -86,7 +86,7 @@ import com.jarvis.assistant.ui.components.AnimatedWaveformBars
 import com.jarvis.assistant.ui.components.GlassAlertPill
 import com.jarvis.assistant.ui.components.GlassCard
 import com.jarvis.assistant.ui.components.GlassChatBubble
-import com.jarvis.assistant.ui.components.ZeeAiOrb
+import com.jarvis.assistant.ui.components.JarvisOrb
 import com.jarvis.assistant.ui.components.SpringPillChip
 import com.jarvis.assistant.ui.theme.AmberWarning
 
@@ -180,7 +180,7 @@ fun MainScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     com.jarvis.assistant.ui.hud.UltronLiveUpdateCard(state = updateState, onInstallClick = { viewModel.triggerAutoUpdate() })
-                ZeeAiOrb(
+                JarvisOrb(
                         isListening = voiceState.isListening,
                         isProcessing = uiState.isProcessingCommand,
                         isSpeaking = isSpeaking,

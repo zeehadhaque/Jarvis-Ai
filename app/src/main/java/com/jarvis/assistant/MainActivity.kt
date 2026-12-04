@@ -38,14 +38,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.jarvis.assistant.ui.ZeeAiViewModel
+import com.jarvis.assistant.ui.JarvisViewModel
 import com.jarvis.assistant.ui.MainScreen
 import com.jarvis.assistant.ui.SettingsScreen
 import com.jarvis.assistant.ui.theme.ZeeAiAssistantTheme
 
 
 class MainActivity : ComponentActivity() {
-    private val viewModel: ZeeAiViewModel by viewModels()
+    private val viewModel: JarvisViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

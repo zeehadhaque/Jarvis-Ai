@@ -25,7 +25,7 @@ import com.jarvis.assistant.ui.theme.UltronPalette
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    viewModel: ZeeAiViewModel,
+    viewModel: JarvisViewModel,
     onBack: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()

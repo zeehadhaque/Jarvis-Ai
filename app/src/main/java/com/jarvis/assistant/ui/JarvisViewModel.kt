@@ -8,12 +8,12 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.jarvis.assistant.ai.AutoModelResolver
-import com.jarvis.assistant.ai.ZeeAiBrain
+import com.jarvis.assistant.ai.JarvisBrain
 import com.jarvis.assistant.ai.VoiceOption
-import com.jarvis.assistant.data.ZeeAiPreferences
-import com.jarvis.assistant.data.ZeeAiSettings
-import com.jarvis.assistant.service.ZeeAiAccessibilityService
-import com.jarvis.assistant.service.ZeeAiLiveService
+import com.jarvis.assistant.data.JarvisPreferences
+import com.jarvis.assistant.data.JarvisSettings
+import com.jarvis.assistant.service.JarvisAccessibilityService
+import com.jarvis.assistant.service.JarvisLiveService
 import com.jarvis.assistant.service.PhoneActionExecutor
 import com.jarvis.assistant.update.AppUpdateManager
 import com.jarvis.assistant.update.UpdateUiState
@@ -48,14 +48,14 @@ data class ZeeAiUiState(
     val hasCallPermission: Boolean = false,
     val geminiKeyInput: String = "",
     val hasGeminiKeySaved: Boolean = false,
-    val activeGeminiModel: String = ZeeAiSettings.DEFAULT_GEMINI_MODEL,
+    val activeGeminiModel: String = JarvisSettings.DEFAULT_GEMINI_MODEL,
     val availableGeminiModels: List<String> = emptyList(),
     val elevenLabsApiKey: String = "",
-    val banglaVoiceId: String = ZeeAiSettings.DEFAULT_BANGLA_VOICE_ID,
-    val hindiVoiceId: String = ZeeAiSettings.DEFAULT_HINDI_VOICE_ID,
-    val urduVoiceId: String = ZeeAiSettings.DEFAULT_URDU_VOICE_ID,
-    val englishVoiceId: String = ZeeAiSettings.DEFAULT_ENGLISH_VOICE_ID,
-    val activeVoiceId: String = ZeeAiSettings.DEFAULT_BANGLA_VOICE_ID,
+    val banglaVoiceId: String = JarvisSettings.DEFAULT_BANGLA_VOICE_ID,
+    val hindiVoiceId: String = JarvisSettings.DEFAULT_HINDI_VOICE_ID,
+    val urduVoiceId: String = JarvisSettings.DEFAULT_URDU_VOICE_ID,
+    val englishVoiceId: String = JarvisSettings.DEFAULT_ENGLISH_VOICE_ID,
+    val activeVoiceId: String = JarvisSettings.DEFAULT_BANGLA_VOICE_ID,
     val activeVoiceName: String = "Bangla / Hindi / Urdu / English ElevenLabs",
     val availableVoices: List<VoiceOption> = emptyList(),
     val useAndroidTtsFallback: Boolean = true,
@@ -63,9 +63,9 @@ data class ZeeAiUiState(
     val geminiStatusText: String = ""
 )
 
-class ZeeAiViewModel(application: Application) : AndroidViewModel(application) {
+class JarvisViewModel(application: Application) : AndroidViewModel(application) {
     private val appContext = application.applicationContext
-    private val preferences = ZeeAiPreferences(appContext)
+    private val preferences = JarvisPreferences(appContext)
     private val modelResolver = AutoModelResolver()
     private val voiceInputManager = VoiceInputManager(appContext)
     private val speechOutputManager = SpeechOutputManager(appContext)
@@ -77,7 +77,7 @@ class ZeeAiViewModel(application: Application) : AndroidViewModel(application) {
     fun downloadOfflineGemma() { viewModelScope.launch { offlineGemmaEngine.downloadModel() } }
     fun deleteOfflineGemma() { offlineGemmaEngine.deleteModel() }
 
-    private val jarvisBrain = ZeeAiBrain(
+    private val jarvisBrain = JarvisBrain(
         offlineEngine = offlineGemmaEngine,
         initialApiKey = initialSettings.geminiApiKey,
         initialModel = initialSettings.geminiModel,
@@ -110,9 +110,9 @@ class ZeeAiViewModel(application: Application) : AndroidViewModel(application) {
         )
     )
     val uiState: StateFlow<ZeeAiUiState> = _uiState.asStateFlow()
-    val voiceInputState: StateFlow<VoiceInputState> = ZeeAiLiveService.voiceState
-    val isSpeaking: StateFlow<Boolean> = ZeeAiLiveService.isSpeaking
-    val isAlwaysOnActive: StateFlow<Boolean> = ZeeAiLiveService.isAlwaysOnActive
+    val voiceInputState: StateFlow<VoiceInputState> = JarvisLiveService.voiceState
+    val isSpeaking: StateFlow<Boolean> = JarvisLiveService.isSpeaking
+    val isAlwaysOnActive: StateFlow<Boolean> = JarvisLiveService.isAlwaysOnActive
 
     init {
         speechOutputManager.updateConfig(
@@ -125,12 +125,12 @@ class ZeeAiViewModel(application: Application) : AndroidViewModel(application) {
         )
         refreshSystemPermissions()
         viewModelScope.launch {
-            ZeeAiLiveService.messages.collect { sharedMsgs ->
+            JarvisLiveService.messages.collect { sharedMsgs ->
                 _uiState.update { it.copy(messages = sharedMsgs) }
             }
         }
         viewModelScope.launch {
-            ZeeAiLiveService.isProcessing.collect { busy ->
+            JarvisLiveService.isProcessing.collect { busy ->
                 _uiState.update { it.copy(isProcessingCommand = busy) }
             }
         }
@@ -159,7 +159,7 @@ class ZeeAiViewModel(application: Application) : AndroidViewModel(application) {
             Manifest.permission.CALL_PHONE
         ) == PackageManager.PERMISSION_GRANTED
 
-        val accessibilityActive = ZeeAiAccessibilityService.isServiceEnabled(appContext)
+        val accessibilityActive = JarvisAccessibilityService.isServiceEnabled(appContext)
 
         _uiState.update {
             it.copy(
@@ -182,10 +182,10 @@ class ZeeAiViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
 
-        if (ZeeAiLiveService.isAlwaysOnActive.value) {
-            ZeeAiLiveService.stop(appContext)
+        if (JarvisLiveService.isAlwaysOnActive.value) {
+            JarvisLiveService.stop(appContext)
         } else {
-            ZeeAiLiveService.start(appContext)
+            JarvisLiveService.start(appContext)
         }
     }
 
@@ -198,10 +198,10 @@ class ZeeAiViewModel(application: Application) : AndroidViewModel(application) {
         if (prompt.isEmpty()) return
         if (com.jarvis.assistant.secretary.SecretaryCoordinator.submitClarification(prompt)) return
 
-        if (ZeeAiLiveService.isAlwaysOnActive.value) {
-            val intent = Intent(appContext, ZeeAiLiveService::class.java).apply {
-                action = ZeeAiLiveService.ACTION_TEXT_COMMAND
-                putExtra(ZeeAiLiveService.EXTRA_COMMAND_TEXT, prompt)
+        if (JarvisLiveService.isAlwaysOnActive.value) {
+            val intent = Intent(appContext, JarvisLiveService::class.java).apply {
+                action = JarvisLiveService.ACTION_TEXT_COMMAND
+                putExtra(JarvisLiveService.EXTRA_COMMAND_TEXT, prompt)
             }
             appContext.startService(intent)
             return
@@ -252,12 +252,12 @@ class ZeeAiViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearChat() {
         jarvisBrain.clearHistory()
-        ZeeAiLiveService.clearSharedMessages()
+        JarvisLiveService.clearSharedMessages()
         _uiState.update { it.copy(messages = emptyList()) }
     }
 
     fun openAccessibilitySettings() {
-        ZeeAiAccessibilityService.openAccessibilitySettings(appContext)
+        JarvisAccessibilityService.openAccessibilitySettings(appContext)
     }
 
     fun saveAndAutoConfigure(
@@ -314,7 +314,7 @@ class ZeeAiViewModel(application: Application) : AndroidViewModel(application) {
                     autoSelectedModel = geminiConfig.selectedModel,
                     discoveredModels = geminiConfig.availableModels
                 )
-                ZeeAiLiveService.reloadConfig(appContext)
+                JarvisLiveService.reloadConfig(appContext)
             }
 
             _uiState.update { state ->
@@ -340,7 +340,7 @@ class ZeeAiViewModel(application: Application) : AndroidViewModel(application) {
             autoSelectedModel = model,
             discoveredModels = _uiState.value.availableGeminiModels
         )
-        ZeeAiLiveService.reloadConfig(appContext)
+        JarvisLiveService.reloadConfig(appContext)
         _uiState.update {
             it.copy(activeGeminiModel = model, geminiStatusText = "অটো-সিলেক্টেড মডেল: $model")
         }
