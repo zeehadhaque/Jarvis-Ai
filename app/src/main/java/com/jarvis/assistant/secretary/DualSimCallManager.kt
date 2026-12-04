@@ -13,90 +13,159 @@ import android.telecom.TelecomManager
 import android.telephony.SubscriptionManager
 import androidx.core.content.ContextCompat
 
-data class ContactMatch(val name: String, val number: String, val typeLabel: String)
+data class ContactMatch(
+    val name: String,
+    val number: String,
+    val typeLabel: String
+)
 
 sealed class CallActionResult {
     data class Placed(val contactName: String, val number: String, val simUsed: String) : CallActionResult()
-    data class NeedSimSelection(val contactName: String, val number: String, val sim1: String, val sim2: String) : CallActionResult()
+    data class NeedSimSelection(
+        val contactName: String,
+        val number: String,
+        val sim1Carrier: String,
+        val sim2Carrier: String
+    ) : CallActionResult()
     data class AmbiguousContacts(val query: String, val matches: List<ContactMatch>) : CallActionResult()
     data class NotFound(val query: String) : CallActionResult()
+    data class MissingPermission(val permission: String) : CallActionResult()
     data class Error(val reason: String) : CallActionResult()
 }
 
 class DualSimCallManager(private val context: Context) {
+
     fun findContacts(query: String): List<ContactMatch> {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return emptyList()
-        val q = query.trim().lowercase()
-        val digits = q.replace(Regex("[^0-9+]"), "")
-        if (digits.count { it.isDigit() } >= 6) return listOf(ContactMatch(digits, digits, "Direct"))
-        val out = LinkedHashMap<String, ContactMatch>()
-        context.contentResolver.query(
-            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-            arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
-            null, null, null
-        )?.use { c ->
-            while (c.moveToNext()) {
-                val name = c.getString(0)?.trim() ?: continue
-                val num = c.getString(1)?.replace(Regex("[\s\-()]"), "") ?: continue
-                if (name.lowercase().contains(q) || q.contains(name.lowercase())) {
-                    out.putIfAbsent("${name.lowercase()}_$num", ContactMatch(name, num, "Mobile"))
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+            return emptyList()
+        }
+        val cleanQuery = query.trim().lowercase()
+        if (cleanQuery.isEmpty()) return emptyList()
+
+        val digitsOnly = cleanQuery.replace(Regex("[^0-9+]"), "")
+        if (digitsOnly.count { it.isDigit() } >= 6) {
+            return listOf(ContactMatch(digitsOnly, digitsOnly, "Direct Number"))
+        }
+
+        val results = LinkedHashMap<String, ContactMatch>()
+        val uri = ContactsContract.CommonDataKinds.Phone.CONTENT_URI
+        val projection = arrayOf(
+            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+            ContactsContract.CommonDataKinds.Phone.NUMBER,
+            ContactsContract.CommonDataKinds.Phone.TYPE
+        )
+
+        context.contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
+            val nameIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+            val numIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
+            val typeIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.TYPE)
+
+            while (cursor.moveToNext()) {
+                val name = cursor.getString(nameIdx)?.trim() ?: continue
+                val rawNum = cursor.getString(numIdx)?.trim() ?: continue
+                val normNum = rawNum.replace(Regex("[\\s\\-()]"), "")
+                val nameLower = name.lowercase()
+
+                if (nameLower.contains(cleanQuery) || cleanQuery.contains(nameLower)) {
+                    val typeCode = if (typeIdx >= 0) cursor.getInt(typeIdx) else 0
+                    val label = ContactsContract.CommonDataKinds.Phone.getTypeLabel(
+                        context.resources, typeCode, "Mobile"
+                    ).toString()
+                    val key = "${nameLower}_$normNum"
+                    results.putIfAbsent(key, ContactMatch(name, normNum, label))
                 }
             }
         }
-        return out.values.toList()
+        return results.values.toList()
     }
 
     @SuppressLint("MissingPermission")
     fun getSimHandles(): Map<Int, Pair<PhoneAccountHandle, String>> {
         val map = mutableMapOf<Int, Pair<PhoneAccountHandle, String>>()
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) return map
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
+            return map
+        }
         val telecom = context.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager ?: return map
         val subMgr = context.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as? SubscriptionManager
+        val accounts = telecom.callCapablePhoneAccounts
         val subs = subMgr?.activeSubscriptionInfoList ?: emptyList()
-        telecom.callCapablePhoneAccounts.forEachIndexed { idx, handle ->
-            val sub = subs.firstOrNull { handle.id.contains(it.subscriptionId.toString()) } ?: subs.getOrNull(idx)
-            val slot = (sub?.simSlotIndex ?: idx) + 1
-            map[slot] = Pair(handle, sub?.carrierName?.toString()?.ifBlank { "SIM $slot" } ?: "SIM $slot")
+
+        accounts.forEachIndexed { idx, handle ->
+            val matchedSub = subs.firstOrNull { sub ->
+                handle.id.contains(sub.subscriptionId.toString()) ||
+                    (sub.iccId != null && handle.id.contains(sub.iccId))
+            } ?: subs.getOrNull(idx)
+
+            val slotNumber = (matchedSub?.simSlotIndex ?: idx) + 1
+            val carrier = matchedSub?.carrierName?.toString()?.takeIf { it.isNotBlank() } ?: "SIM $slotNumber"
+            map[slotNumber] = Pair(handle, carrier)
         }
         return map
     }
 
     @SuppressLint("MissingPermission")
-    fun callContactOrNumber(target: String, simSlot: Int? = null, exactNumber: String? = null): CallActionResult {
+    fun callContactOrNumber(
+        targetQuery: String,
+        preferredSimSlot: Int? = null,
+        selectedExactNumber: String? = null
+    ): CallActionResult {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
-            return CallActionResult.Error("CALL_PHONE permission missing")
+            return CallActionResult.MissingPermission(Manifest.permission.CALL_PHONE)
         }
-        val match = if (!exactNumber.isNullOrBlank()) ContactMatch(target, exactNumber, "Mobile") else {
-            val list = findContacts(target)
+
+        val chosenMatch: ContactMatch = if (!selectedExactNumber.isNullOrBlank()) {
+            ContactMatch(targetQuery, selectedExactNumber, "Selected")
+        } else {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+                return CallActionResult.MissingPermission(Manifest.permission.READ_CONTACTS)
+            }
+            val matches = findContacts(targetQuery)
             when {
-                list.isEmpty() -> return CallActionResult.NotFound(target)
-                list.size > 1 -> list.firstOrNull { it.name.equals(target.trim(), true) } ?: return CallActionResult.AmbiguousContacts(target, list.take(5))
-                else -> list.first()
+                matches.isEmpty() -> return CallActionResult.NotFound(targetQuery)
+                matches.size > 1 -> {
+                    val exact = matches.filter { it.name.equals(targetQuery.trim(), ignoreCase = true) }
+                    if (exact.size == 1) exact.first()
+                    else return CallActionResult.AmbiguousContacts(targetQuery, matches.take(5))
+                }
+                else -> matches.first()
             }
         }
-        val sims = getSimHandles()
-        if (simSlot == null && sims.size >= 2) {
-            return CallActionResult.NeedSimSelection(match.name, match.number, sims[1]?.second ?: "SIM 1", sims[2]?.second ?: "SIM 2")
+
+        val simHandles = getSimHandles()
+        if (preferredSimSlot == null && simHandles.size >= 2) {
+            val sim1Name = simHandles[1]?.second ?: "SIM 1"
+            val sim2Name = simHandles[2]?.second ?: "SIM 2"
+            return CallActionResult.NeedSimSelection(chosenMatch.name, chosenMatch.number, sim1Name, sim2Name)
         }
-        val slot = simSlot ?: 1
-        val uri = Uri.fromParts("tel", match.number, null)
+
+        val targetSlot = preferredSimSlot ?: 1
+        val selectedSimPair = simHandles[targetSlot]
+        val callUri = Uri.fromParts("tel", chosenMatch.number, null)
+
         return try {
             val telecom = context.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager
-            val pair = sims[slot]
-            if (telecom != null && pair != null) {
-                val b = Bundle().apply {
-                    putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, pair.first)
-                    putInt("com.android.phone.extra.slot", slot - 1)
+            if (telecom != null && selectedSimPair != null) {
+                val extras = Bundle().apply {
+                    putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, selectedSimPair.first)
+                    putInt("com.android.phone.extra.slot", targetSlot - 1)
+                    putInt("simSlot", targetSlot - 1)
                 }
-                telecom.placeCall(uri, b)
-                CallActionResult.Placed(match.name, match.number, "SIM $slot (${pair.second})")
+                telecom.placeCall(callUri, extras)
+                CallActionResult.Placed(chosenMatch.name, chosenMatch.number, "SIM $targetSlot (${selectedSimPair.second})")
             } else {
-                context.startActivity(Intent(Intent.ACTION_CALL, uri).apply {
+                val intent = Intent(Intent.ACTION_CALL, callUri).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    putExtra("com.android.phone.extra.slot", slot - 1)
-                })
-                CallActionResult.Placed(match.name, match.number, "SIM $slot")
+                    putExtra("com.android.phone.extra.slot", targetSlot - 1)
+                    putExtra("simSlot", targetSlot - 1)
+                    if (selectedSimPair != null) {
+                        putExtra(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, selectedSimPair.first)
+                    }
+                }
+                context.startActivity(intent)
+                CallActionResult.Placed(chosenMatch.name, chosenMatch.number, "SIM $targetSlot")
             }
-        } catch (e: Exception) { CallActionResult.Error(e.message ?: "Call failed") }
+        } catch (e: Exception) {
+            CallActionResult.Error(e.message ?: "Failed to place call")
+        }
     }
 }
