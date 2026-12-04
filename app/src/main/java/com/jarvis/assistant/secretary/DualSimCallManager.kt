@@ -2,12 +2,14 @@ package com.jarvis.assistant.secretary
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.content.*
+import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.ContactsContract
-import android.telecom.*
+import android.telecom.PhoneAccountHandle
+import android.telecom.TelecomManager
 import android.telephony.SubscriptionManager
 import androidx.core.content.ContextCompat
 
