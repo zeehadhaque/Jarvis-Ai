@@ -16,15 +16,15 @@ data class ModelResolutionResult(
 
 class AutoModelResolver {
     private val client = OkHttpClient.Builder()
-        .connectTimeout(12, TimeUnit.SECONDS)
-        .readTimeout(12, TimeUnit.SECONDS)
+        .connectTimeout(6, TimeUnit.SECONDS)
+        .readTimeout(6, TimeUnit.SECONDS)
         .build()
 
     suspend fun resolveLatestModel(apiKey: String): ModelResolutionResult = withContext(Dispatchers.IO) {
         val cleanKey = apiKey.trim()
-        val fallbackList = listOf("gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash")
+        val speedOrder = listOf("gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash")
         if (cleanKey.isBlank()) {
-            return@withContext ModelResolutionResult(false, fallbackList.first(), fallbackList, "Gemini API Key set korun")
+            return@withContext ModelResolutionResult(false, "gemini-2.5-flash", speedOrder, "API Key দিন")
         }
         try {
             val req = Request.Builder()
@@ -33,7 +33,7 @@ class AutoModelResolver {
                 .build()
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) {
-                    return@withContext ModelResolutionResult(false, fallbackList.first(), fallbackList, "HTTP ${resp.code} — Fallback active")
+                    return@withContext ModelResolutionResult(false, "gemini-2.5-flash", speedOrder, "FAST FALLBACK • gemini-2.5-flash")
                 }
                 val arr = JSONObject(resp.body?.string().orEmpty()).optJSONArray("models")
                 val valid = mutableListOf<String>()
@@ -44,18 +44,16 @@ class AutoModelResolver {
                         if (!methods.contains("generateContent")) continue
                         val id = obj.optString("name").removePrefix("models/").trim()
                         val low = id.lowercase()
-                        if (low.startsWith("gemini-") && !low.contains("argon") && !low.contains("embedding") && !low.contains("aqa") && !low.contains("imagen") && !low.contains("veo") && !low.contains("tts")) {
+                        if (low.startsWith("gemini-") && !low.contains("argon") && !low.contains("pro") && !low.contains("embedding") && !low.contains("tts")) {
                             valid.add(id)
                         }
                     }
                 }
-                val prioritized = (fallbackList.filter { f -> valid.any { it == f } } + valid).distinct()
-                val finalModels = prioritized.ifEmpty { fallbackList }
-                val best = finalModels.first()
-                ModelResolutionResult(true, best, finalModels, "ULTRON NEURAL LINK • $best")
+                val prioritized = (speedOrder.filter { f -> valid.any { it == f } } + valid).distinct().ifEmpty { speedOrder }
+                ModelResolutionResult(true, prioritized.first(), prioritized, "TURBO LINK • ${prioritized.first()}")
             }
-        } catch (e: Exception) {
-            ModelResolutionResult(false, fallbackList.first(), fallbackList, "Offline/Network Fallback • ${fallbackList.first()}")
+        } catch (_: Exception) {
+            ModelResolutionResult(false, "gemini-2.5-flash", speedOrder, "TURBO OFFLINE • gemini-2.5-flash")
         }
     }
 }

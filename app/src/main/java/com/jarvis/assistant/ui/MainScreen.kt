@@ -177,7 +177,8 @@ fun MainScreen(
                         .padding(horizontal = 16.dp, vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    JarvisOrb(
+                    com.jarvis.assistant.ui.hud.UltronLiveUpdateCard(state = updateState, onInstallClick = { viewModel.triggerAutoUpdate() })
+                JarvisOrb(
                         isListening = voiceState.isListening,
                         isProcessing = uiState.isProcessingCommand,
                         isSpeaking = isSpeaking,

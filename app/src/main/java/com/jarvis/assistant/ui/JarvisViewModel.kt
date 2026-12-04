@@ -133,7 +133,8 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun checkForAppUpdates() {
+    fun checkForAppUpdates()
+        viewModelScope.launch { while (true) { kotlinx.coroutines.delay(900_000L); appUpdateManager.checkForUpdates(silent = true) } } {
         viewModelScope.launch { appUpdateManager.checkForUpdates(silent = false) }
     }
 
