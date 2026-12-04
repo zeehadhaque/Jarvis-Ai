@@ -21,6 +21,7 @@ data class JarvisBrainResult(
 )
 
 class JarvisBrain(
+    private val offlineEngine: com.jarvis.assistant.offline.OfflineGemmaEngine? = null,
     initialApiKey: String = "",
     initialModel: String = DEFAULT_FALLBACK_MODELS.first(),
     initialFallbackModels: List<String> = emptyList(),
@@ -76,6 +77,8 @@ class JarvisBrain(
 
         val currentKey = geminiApiKey
         if (currentKey.isEmpty()) {
+            val off = offlineEngine?.generateReply(cleanPrompt).orEmpty()
+            if (off.isNotBlank()) return@withContext JarvisBrainResult(replyText = off, usedModel = "gemma-3-1b-offline")
             return@withContext JarvisBrainResult(
                 replyText = "প্রথমে Settings থেকে Gemini API Key সেট করুন।",
                 isError = true

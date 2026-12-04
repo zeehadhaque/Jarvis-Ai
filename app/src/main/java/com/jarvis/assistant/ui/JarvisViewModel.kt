@@ -72,7 +72,13 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
 
     private val initialSettings = preferences.loadSettings()
 
+    val offlineGemmaEngine = com.jarvis.assistant.offline.OfflineGemmaEngine(appContext)
+    val offlineModelState = offlineGemmaEngine.state
+    fun downloadOfflineGemma() { viewModelScope.launch { offlineGemmaEngine.downloadModel() } }
+    fun deleteOfflineGemma() { offlineGemmaEngine.deleteModel() }
+
     private val jarvisBrain = JarvisBrain(
+        offlineEngine = offlineGemmaEngine,
         initialApiKey = initialSettings.geminiApiKey,
         initialModel = initialSettings.geminiModel,
         initialFallbackModels = initialSettings.availableModels
