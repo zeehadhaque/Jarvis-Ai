@@ -42,7 +42,7 @@ import com.jarvis.assistant.ui.ZeeAiViewModel
 import com.jarvis.assistant.ui.MainScreen
 import com.jarvis.assistant.ui.SettingsScreen
 import com.jarvis.assistant.ui.theme.ZeeAiAssistantTheme
-import com.jarvis.assistant.ui.theme.com.jarvis.assistant.ui.theme.UltronPalette
+
 
 class MainActivity : ComponentActivity() {
     private val viewModel: ZeeAiViewModel by viewModels()

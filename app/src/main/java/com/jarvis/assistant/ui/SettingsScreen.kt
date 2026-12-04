@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.sp
 import com.jarvis.assistant.ui.hud.UltronAnimatedActionOption
 import com.jarvis.assistant.ui.hud.UltronAnimatedToggleOption
 import com.jarvis.assistant.ui.hud.UltronOfflineGemmaCard
-import com.jarvis.assistant.ui.theme.ZeeAiAnimatedBackdrop
+import com.jarvis.assistant.ui.theme.JarvisAnimatedBackdrop
 import com.jarvis.assistant.ui.theme.UltronHudModule
 import com.jarvis.assistant.ui.theme.UltronPalette
 
@@ -36,7 +36,7 @@ fun SettingsScreen(
     var elevenKey by remember(uiState.elevenLabsApiKey) { mutableStateOf(uiState.elevenLabsApiKey) }
     var banglaVoice by remember(uiState.banglaVoiceId) { mutableStateOf(uiState.banglaVoiceId) }
 
-    ZeeAiAnimatedBackdrop {
+    JarvisAnimatedBackdrop {
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
