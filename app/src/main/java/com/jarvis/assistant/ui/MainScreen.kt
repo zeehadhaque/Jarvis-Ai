@@ -197,7 +197,7 @@ fun MainScreen(
                         voiceState.isListening -> "LISTENING • ${uiState.selectedLanguage.label}"
                         uiState.isProcessingCommand -> "PROCESSING NEURAL COMMAND..."
                         isSpeaking -> "SPEAKING • TAP CORE TO MUTE"
-                        else -> "ARC CORE STANDBY • TAP TO SPEAK"
+                        else -> "ZEEAI CORE STANDBY • TAP TO SPEAK"
                     }
                     val statusColor by animateColorAsState(
                         targetValue = when {
@@ -408,14 +408,14 @@ private fun TopHudBar(
                 Spacer(modifier = Modifier.width(10.dp))
                 Column {
                     Text(
-                        text = "J.A.R.V.I.S.",
+                        text = "ZEEAI",
                         color = UltronPalette.ElectricCyan,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 2.sp
                     )
                     Text(
-                        text = "MARK VII NEURAL INTERFACE",
+                        text = "ULTRON NEURAL INTERFACE",
                         color = UltronPalette.TextMuted,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.SemiBold,
