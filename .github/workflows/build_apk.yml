@@ -47,11 +47,11 @@ jobs:
         run: |
           TITLE="ZeeAi — Ultron Edition v1.1.${{ github.run_number }} (Build #${{ github.run_number }})"
           NOTES="Latest build from commit ${{ github.sha }} at $(date -u '+%Y-%m-%d %H:%M UTC')"
-          if gh release view v0.1.0-debug >/dev/null 2>&1; then
-            gh release edit v0.1.0-debug --title "$TITLE" --notes "$NOTES"
-            gh release upload v0.1.0-debug app/build/outputs/apk/debug/app-debug.apk --clobber
+          if gh release view v2.0-zeeai >/dev/null 2>&1; then
+            gh release edit v2.0-zeeai --title "$TITLE" --notes "$NOTES"
+            gh release upload v2.0-zeeai app/build/outputs/apk/debug/app-debug.apk --clobber
           else
-            gh release create v0.1.0-debug app/build/outputs/apk/debug/app-debug.apk \
+            gh release create v2.0-zeeai app/build/outputs/apk/debug/app-debug.apk \
               --title "$TITLE" \
               --notes "$NOTES"
           fi
