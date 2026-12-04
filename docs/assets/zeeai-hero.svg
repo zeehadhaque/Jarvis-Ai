@@ -1,21 +1,142 @@
-<svg width="900" height="240" viewBox="0 0 900 240" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="900" height="240" rx="18" fill="#05060A"/>
-  <rect x="2" y="2" width="896" height="236" rx="16" stroke="#FF2A3C" stroke-opacity="0.45" stroke-width="2"/>
-  <circle cx="150" cy="120" r="64" stroke="#00F0FF" stroke-width="2" stroke-dasharray="14 8">
-    <animateTransform attributeName="transform" type="rotate" from="0 150 120" to="360 150 120" dur="12s" repeatCount="indefinite"/>
+<svg width="1000" height="320" viewBox="0 0 1000 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bgCyber" x1="0" y1="0" x2="1000" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#030408"/>
+      <stop offset="50%" stop-color="#090D16"/>
+      <stop offset="100%" stop-color="#04050A"/>
+    </linearGradient>
+    <linearGradient id="zeeaiLogoGrad" x1="275" y1="68" x2="575" y2="142" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="45%" stop-color="#00F0FF"/>
+      <stop offset="100%" stop-color="#FFB800"/>
+    </linearGradient>
+    <linearGradient id="ultronBorder" x1="0" y1="0" x2="1000" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF2A3C"/>
+      <stop offset="50%" stop-color="#FFB800"/>
+      <stop offset="100%" stop-color="#00F0FF"/>
+    </linearGradient>
+    <radialGradient id="corePlasma" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="45%" stop-color="#FFB800"/>
+      <stop offset="85%" stop-color="#FF2A3C"/>
+      <stop offset="100%" stop-color="#FF2A3C" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="neonCyan" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="4.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="neonCrimson" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <pattern id="hudGrid" width="30" height="30" patternUnits="userSpaceOnUse">
+      <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#00F0FF" stroke-opacity="0.06" stroke-width="1"/>
+      <circle cx="0" cy="0" r="1" fill="#00F0FF" fill-opacity="0.15"/>
+    </pattern>
+  </defs>
+
+  <!-- Background & Cyber Grid -->
+  <rect width="1000" height="320" rx="22" fill="url(#bgCyber)"/>
+  <rect width="1000" height="320" rx="22" fill="url(#hudGrid)"/>
+  <rect x="2" y="2" width="996" height="316" rx="20" stroke="url(#ultronBorder)" stroke-opacity="0.65" stroke-width="2.2"/>
+
+  <!-- Tactical HUD Corner Brackets -->
+  <path d="M18 48 V18 H48 M952 18 H982 V48 M18 272 V302 H48 M952 302 H982 V272" stroke="#00F0FF" stroke-width="2.5" stroke-linecap="square" filter="url(#neonCyan)"/>
+  <text x="58" y="34" fill="#4A5B78" font-family="'Courier New', Consolas, monospace" font-size="11" letter-spacing="2">SYS.CORE // ZEEAI-ULTRON-V2.3</text>
+  <text x="942" y="34" text-anchor="end" fill="#00FFA3" font-family="'Courier New', Consolas, monospace" font-size="11" letter-spacing="2">● NEURAL LINK ACTIVE</text>
+
+  <!-- 4-Ring Counter-Rotating Ultron Neural Core -->
+  <g transform="translate(148, 162)">
+    <!-- Outer Telemetry Ring -->
+    <circle cx="0" cy="0" r="98" stroke="#00F0FF" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="4 8">
+      <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="28s" repeatCount="indefinite"/>
+    </circle>
+    <!-- Arc Cyan Ring -->
+    <circle cx="0" cy="0" r="80" stroke="#00F0FF" stroke-width="2.8" stroke-dasharray="28 12 8 12" filter="url(#neonCyan)">
+      <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="11s" repeatCount="indefinite"/>
+    </circle>
+    <!-- Ultron Crimson Ring -->
+    <circle cx="0" cy="0" r="60" stroke="#FF2A3C" stroke-width="4" stroke-dasharray="36 14" filter="url(#neonCrimson)">
+      <animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="6.5s" repeatCount="indefinite"/>
+    </circle>
+    <!-- Inner Gold Ring -->
+    <circle cx="0" cy="0" r="42" stroke="#FFB800" stroke-width="2" stroke-dasharray="12 6">
+      <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="4.5s" repeatCount="indefinite"/>
+    </circle>
+    <!-- Pulsing Plasma Core -->
+    <circle cx="0" cy="0" r="32" fill="url(#corePlasma)" filter="url(#neonCrimson)">
+      <animate attributeName="r" values="24;34;24" dur="1.9s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.8;1;0.8" dur="1.9s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="0" cy="0" r="11" fill="#FFFFFF"/>
+  </g>
+
+  <!-- Custom Geometric Cyberpunk Vector Typography: Z E E A I -->
+  <g filter="url(#neonCyan)">
+    <!-- Z -->
+    <path d="M278 68 H334 V82 L297 128 H334 V142 H278 V128 L315 82 H278 Z" fill="url(#zeeaiLogoGrad)"/>
+    <!-- E -->
+    <path d="M358 68 H402 V82 H364 V98 H396 V112 H364 V128 H402 V142 H348 V78 Z" fill="url(#zeeaiLogoGrad)"/>
+    <!-- E -->
+    <path d="M424 68 H468 V82 H430 V98 H462 V112 H430 V128 H468 V142 H414 V78 Z" fill="url(#zeeaiLogoGrad)"/>
+    <!-- A -->
+    <path fill-rule="evenodd" d="M498 68 H530 L544 142 H529 L525 121 H503 L499 142 H484 Z M514 84 L506 108 H522 Z" fill="url(#zeeaiLogoGrad)"/>
+    <!-- I -->
+    <path d="M560 68 H578 V132 L569 142 H560 V78 Z" fill="url(#zeeaiLogoGrad)"/>
+  </g>
+
+  <!-- Ultron Edition Status Pill -->
+  <rect x="602" y="74" width="236" height="34" rx="8" fill="#FF2A3C" fill-opacity="0.16" stroke="#FF2A3C" stroke-width="1.6"/>
+  <circle cx="622" cy="91" r="5.5" fill="#FF2A3C">
+    <animate attributeName="r" values="4;7;4" dur="1.2s" repeatCount="indefinite"/>
   </circle>
-  <circle cx="150" cy="120" r="44" stroke="#FF2A3C" stroke-width="3" stroke-dasharray="22 10">
-    <animateTransform attributeName="transform" type="rotate" from="360 150 120" to="0 150 120" dur="7s" repeatCount="indefinite"/>
-  </circle>
-  <circle cx="150" cy="120" r="20" fill="#FFB800">
-    <animate attributeName="r" values="17;23;17" dur="2.2s" repeatCount="indefinite"/>
-    <animate attributeName="opacity" values="0.75;1;0.75" dur="2.2s" repeatCount="indefinite"/>
-  </circle>
-  <text x="255" y="108" fill="#FFFFFF" font-family="monospace" font-size="48" font-weight="bold" letter-spacing="4">ZeeAi</text>
-  <text x="435" y="108" fill="#FF2A3C" font-family="monospace" font-size="18" font-weight="bold">ULTRON EDITION</text>
-  <text x="255" y="142" fill="#00F0FF" font-family="monospace" font-size="15" letter-spacing="1.5">ALWAYS-ON VOICE • A-TO-Z SCREEN CONTROL • IN-APP OTA UPDATER</text>
-  <rect x="255" y="164" width="560" height="3" rx="1.5" fill="#1A1F2E"/>
-  <rect x="255" y="164" width="180" height="3" rx="1.5" fill="#FFB800">
-    <animate attributeName="x" values="255;635;255" dur="3.5s" repeatCount="indefinite"/>
+  <text x="638" y="96" fill="#FFB800" font-family="'Courier New', Consolas, monospace" font-size="14.5" font-weight="bold" letter-spacing="1.6">ULTRON EDITION</text>
+  <text x="604" y="130" fill="#8B9BB4" font-family="'Courier New', Consolas, monospace" font-size="12" letter-spacing="1.8">120FPS CYBERNETIC ANDROID HUD</text>
+
+  <!-- Core Capabilities Telemetry Line -->
+  <text x="278" y="172" fill="#00F0FF" font-family="'Courier New', Consolas, monospace" font-size="13.5" font-weight="bold" letter-spacing="1.1">ALWAYS-ON VOICE  •  ELEVENLABS TTS  •  A-TO-Z SCREEN CONTROL  •  IN-APP OTA</text>
+
+  <!-- 28-Bar Live Animated Voice Equalizer -->
+  <g transform="translate(278, 194)">
+    <rect x="0" y="24" width="7" height="24" rx="3" fill="#00F0FF"><animate attributeName="height" values="10;42;16;34;10" dur="1.05s" repeatCount="indefinite"/><animate attributeName="y" values="38;6;32;14;38" dur="1.05s" repeatCount="indefinite"/></rect>
+    <rect x="14" y="16" width="7" height="32" rx="3" fill="#00F0FF"><animate attributeName="height" values="30;12;46;18;30" dur="0.88s" repeatCount="indefinite"/><animate attributeName="y" values="18;36;2;30;18" dur="0.88s" repeatCount="indefinite"/></rect>
+    <rect x="28" y="10" width="7" height="38" rx="3" fill="#FF2A3C"><animate attributeName="height" values="18;48;12;38;18" dur="1.25s" repeatCount="indefinite"/><animate attributeName="y" values="30;0;36;10;30" dur="1.25s" repeatCount="indefinite"/></rect>
+    <rect x="42" y="20" width="7" height="28" rx="3" fill="#FFB800"><animate attributeName="height" values="36;14;42;12;36" dur="0.96s" repeatCount="indefinite"/><animate attributeName="y" values="12;34;6;36;12" dur="0.96s" repeatCount="indefinite"/></rect>
+    <rect x="56" y="12" width="7" height="36" rx="3" fill="#00F0FF"><animate attributeName="height" values="14;40;22;46;14" dur="1.18s" repeatCount="indefinite"/><animate attributeName="y" values="34;8;26;2;34" dur="1.18s" repeatCount="indefinite"/></rect>
+    <rect x="70" y="24" width="7" height="24" rx="3" fill="#FF2A3C"><animate attributeName="height" values="42;16;34;12;42" dur="0.84s" repeatCount="indefinite"/><animate attributeName="y" values="6;32;14;36;6" dur="0.84s" repeatCount="indefinite"/></rect>
+    <rect x="84" y="14" width="7" height="34" rx="3" fill="#00F0FF"><animate attributeName="height" values="20;48;14;38;20" dur="1.12s" repeatCount="indefinite"/><animate attributeName="y" values="28;0;34;10;28" dur="1.12s" repeatCount="indefinite"/></rect>
+    <rect x="98" y="18" width="7" height="30" rx="3" fill="#FFB800"><animate attributeName="height" values="44;18;32;14;44" dur="0.94s" repeatCount="indefinite"/><animate attributeName="y" values="4;30;16;34;4" dur="0.94s" repeatCount="indefinite"/></rect>
+    <rect x="112" y="26" width="7" height="22" rx="3" fill="#00F0FF"><animate attributeName="height" values="14;36;24;44;14" dur="1.22s" repeatCount="indefinite"/><animate attributeName="y" values="34;12;24;4;34" dur="1.22s" repeatCount="indefinite"/></rect>
+    <rect x="126" y="12" width="7" height="36" rx="3" fill="#FF2A3C"><animate attributeName="height" values="32;12;48;22;32" dur="1.02s" repeatCount="indefinite"/><animate attributeName="y" values="16;36;0;26;16" dur="1.02s" repeatCount="indefinite"/></rect>
+    <rect x="140" y="20" width="7" height="28" rx="3" fill="#00F0FF"><animate attributeName="height" values="18;44;14;34;18" dur="0.89s" repeatCount="indefinite"/><animate attributeName="y" values="30;4;34;14;30" dur="0.89s" repeatCount="indefinite"/></rect>
+    <rect x="154" y="16" width="7" height="32" rx="3" fill="#FFB800"><animate attributeName="height" values="40;14;42;16;40" dur="1.32s" repeatCount="indefinite"/><animate attributeName="y" values="8;34;6;32;8" dur="1.32s" repeatCount="indefinite"/></rect>
+    <rect x="168" y="22" width="7" height="26" rx="3" fill="#FF2A3C"><animate attributeName="height" values="12;42;18;36;12" dur="0.98s" repeatCount="indefinite"/><animate attributeName="y" values="36;6;30;12;36" dur="0.98s" repeatCount="indefinite"/></rect>
+    <rect x="182" y="14" width="7" height="34" rx="3" fill="#00F0FF"><animate attributeName="height" values="34;14;46;16;34" dur="1.08s" repeatCount="indefinite"/><animate attributeName="y" values="14;34;2;32;14" dur="1.08s" repeatCount="indefinite"/></rect>
+    <rect x="196" y="18" width="7" height="30" rx="3" fill="#FFB800"><animate attributeName="height" values="16;38;12;32;16" dur="0.86s" repeatCount="indefinite"/><animate attributeName="y" values="32;10;36;16;32" dur="0.86s" repeatCount="indefinite"/></rect>
+    <rect x="210" y="24" width="7" height="24" rx="3" fill="#00F0FF"><animate attributeName="height" values="28;12;40;16;28" dur="1.16s" repeatCount="indefinite"/><animate attributeName="y" values="20;36;8;32;20" dur="1.16s" repeatCount="indefinite"/></rect>
+    <rect x="224" y="14" width="7" height="34" rx="3" fill="#FF2A3C"><animate attributeName="height" values="14;44;18;36;14" dur="0.92s" repeatCount="indefinite"/><animate attributeName="y" values="34;4;30;12;34" dur="0.92s" repeatCount="indefinite"/></rect>
+    <rect x="238" y="20" width="7" height="28" rx="3" fill="#00F0FF"><animate attributeName="height" values="38;14;42;18;38" dur="1.24s" repeatCount="indefinite"/><animate attributeName="y" values="10;34;6;30;10" dur="1.24s" repeatCount="indefinite"/></rect>
+    <rect x="252" y="16" width="7" height="32" rx="3" fill="#FFB800"><animate attributeName="height" values="18;40;12;34;18" dur="1.04s" repeatCount="indefinite"/><animate attributeName="y" values="30;8;36;14;30" dur="1.04s" repeatCount="indefinite"/></rect>
+    <rect x="266" y="22" width="7" height="26" rx="3" fill="#00F0FF"><animate attributeName="height" values="32;12;44;16;32" dur="0.91s" repeatCount="indefinite"/><animate attributeName="y" values="16;36;4;32;16" dur="0.91s" repeatCount="indefinite"/></rect>
+    <rect x="280" y="14" width="7" height="34" rx="3" fill="#FF2A3C"><animate attributeName="height" values="16;46;14;38;16" dur="1.14s" repeatCount="indefinite"/><animate attributeName="y" values="32;2;34;10;32" dur="1.14s" repeatCount="indefinite"/></rect>
+    <rect x="294" y="20" width="7" height="28" rx="3" fill="#00F0FF"><animate attributeName="height" values="36;16;40;14;36" dur="0.97s" repeatCount="indefinite"/><animate attributeName="y" values="12;32;8;34;12" dur="0.97s" repeatCount="indefinite"/></rect>
+  </g>
+
+  <!-- Right Live Telemetry Readout -->
+  <g transform="translate(620, 196)">
+    <rect x="0" y="0" width="322" height="52" rx="10" fill="#0A0F1C" stroke="#1E2942" stroke-width="1.2"/>
+    <text x="14" y="21" fill="#00F0FF" font-family="'Courier New', Consolas, monospace" font-size="11.5" font-weight="bold">VOICE: CONTINUOUS_READY</text>
+    <text x="14" y="39" fill="#FFB800" font-family="'Courier New', Consolas, monospace" font-size="11.5" font-weight="bold">OTA SYNC: zeehadhaque/ZeeAi</text>
+  </g>
+
+  <!-- Sweeping Dual Laser Scanline -->
+  <rect x="12" y="20" width="976" height="2" fill="#00F0FF" fill-opacity="0.4">
+    <animate attributeName="y" values="18;300;18" dur="4.2s" repeatCount="indefinite"/>
   </rect>
 </svg>

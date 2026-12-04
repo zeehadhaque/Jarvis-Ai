@@ -1,0 +1,32 @@
+<svg width="1000" height="160" viewBox="0 0 1000 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="4" y="4" width="992" height="152" rx="18" fill="#06080F" stroke="#1E273B" stroke-width="1.6"/>
+  <line x1="210" y1="80" x2="790" y2="80" stroke="#00F0FF" stroke-opacity="0.32" stroke-width="2.5" stroke-dasharray="6 6"/>
+
+  <!-- Bi-Directional Traveling Neural Pulses -->
+  <circle cx="210" cy="80" r="6" fill="#00F0FF">
+    <animate attributeName="cx" values="210;790;210" dur="3.4s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="790" cy="80" r="6" fill="#FF2A3C">
+    <animate attributeName="cx" values="790;210;790" dur="3.4s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- Node 1 -->
+  <rect x="28" y="40" width="204" height="80" rx="13" fill="#0D121F" stroke="#00F0FF" stroke-width="1.8"/>
+  <text x="130" y="74" text-anchor="middle" fill="#00F0FF" font-family="'Courier New', Consolas, monospace" font-size="14" font-weight="bold">VOICE &amp; WAKE CORE</text>
+  <text x="130" y="97" text-anchor="middle" fill="#8B9BB4" font-family="'Courier New', Consolas, monospace" font-size="11.5">Always-On Service</text>
+
+  <!-- Node 2 -->
+  <rect x="278" y="40" width="204" height="80" rx="13" fill="#0D121F" stroke="#FF2A3C" stroke-width="1.8"/>
+  <text x="380" y="74" text-anchor="middle" fill="#FF2A3C" font-family="'Courier New', Consolas, monospace" font-size="14" font-weight="bold">ZEEAI NEURAL BRAIN</text>
+  <text x="380" y="97" text-anchor="middle" fill="#8B9BB4" font-family="'Courier New', Consolas, monospace" font-size="11.5">Gemini + Fallback</text>
+
+  <!-- Node 3 -->
+  <rect x="528" y="40" width="204" height="80" rx="13" fill="#0D121F" stroke="#FFB800" stroke-width="1.8"/>
+  <text x="630" y="74" text-anchor="middle" fill="#FFB800" font-family="'Courier New', Consolas, monospace" font-size="14" font-weight="bold">TTS + A11Y ENGINE</text>
+  <text x="630" y="97" text-anchor="middle" fill="#8B9BB4" font-family="'Courier New', Consolas, monospace" font-size="11.5">ElevenLabs + Control</text>
+
+  <!-- Node 4 -->
+  <rect x="768" y="40" width="204" height="80" rx="13" fill="#0D121F" stroke="#00FFA3" stroke-width="1.8"/>
+  <text x="870" y="74" text-anchor="middle" fill="#00FFA3" font-family="'Courier New', Consolas, monospace" font-size="14" font-weight="bold">120FPS ULTRON HUD</text>
+  <text x="870" y="97" text-anchor="middle" fill="#8B9BB4" font-family="'Courier New', Consolas, monospace" font-size="11.5">Compose + OTA Sync</text>
+</svg>

@@ -1,0 +1,7 @@
+<svg width="235" height="42" viewBox="0 0 235 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="1.5" y="1.5" width="232" height="39" rx="19.5" fill="#0A0E17" stroke="#00F0FF" stroke-width="1.8"/>
+  <circle cx="23" cy="21" r="5.5" fill="#00F0FF">
+    <animate attributeName="opacity" values="1;0.25;1" dur="1.5s" repeatCount="indefinite"/>
+  </circle>
+  <text x="38" y="25.5" fill="#00F0FF" font-family="'Courier New', Consolas, monospace" font-size="13" font-weight="bold" letter-spacing="1">KOTLIN + COMPOSE</text>
+</svg>

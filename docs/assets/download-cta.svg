@@ -1,0 +1,16 @@
+<svg width="460" height="76" viewBox="0 0 460 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="ctaNeon" x1="0" y1="0" x2="460" y2="76" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF2A3C"/>
+      <stop offset="50%" stop-color="#FFB800"/>
+      <stop offset="100%" stop-color="#00F0FF"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="456" height="72" rx="18" fill="#0C1019" stroke="url(#ctaNeon)" stroke-width="2.6">
+    <animate attributeName="stroke-opacity" values="0.6;1;0.6" dur="1.6s" repeatCount="indefinite"/>
+  </rect>
+  <path d="M58 25 V47 M47 38 L58 49 L69 38" stroke="#FFB800" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+    <animateTransform attributeName="transform" type="translate" values="0,-3;0,3;0,-3" dur="1.25s" repeatCount="indefinite"/>
+  </path>
+  <text x="252" y="44" text-anchor="middle" fill="#FFFFFF" font-family="'Courier New', Consolas, monospace" font-size="17.5" font-weight="bold" letter-spacing="1.6">DOWNLOAD LATEST ZEEAI APK</text>
+</svg>

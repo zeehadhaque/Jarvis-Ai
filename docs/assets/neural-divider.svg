@@ -1,9 +1,9 @@
-<svg width="900" height="24" viewBox="0 0 900 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <line x1="0" y1="12" x2="900" y2="12" stroke="#1F2433" stroke-width="2"/>
-  <circle cx="450" cy="12" r="5" fill="#FF2A3C">
-    <animate attributeName="cx" values="60;840;60" dur="5s" repeatCount="indefinite"/>
-  </circle>
-  <circle cx="450" cy="12" r="3" fill="#00F0FF">
-    <animate attributeName="cx" values="840;60;840" dur="5s" repeatCount="indefinite"/>
-  </circle>
+<svg width="1000" height="24" viewBox="0 0 1000 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <line x1="0" y1="12" x2="1000" y2="12" stroke="#1A2234" stroke-width="2"/>
+  <rect x="0" y="10" width="160" height="4" rx="2" fill="#FF2A3C">
+    <animate attributeName="x" values="0;840;0" dur="3.8s" repeatCount="indefinite"/>
+  </rect>
+  <rect x="840" y="10" width="160" height="4" rx="2" fill="#00F0FF">
+    <animate attributeName="x" values="840;0;840" dur="3.8s" repeatCount="indefinite"/>
+  </rect>
 </svg>
