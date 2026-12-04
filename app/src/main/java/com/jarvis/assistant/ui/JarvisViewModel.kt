@@ -1,6 +1,5 @@
 package com.jarvis.assistant.ui
 
-data class VoiceOption(val id: String, val name: String)
 
 import android.Manifest
 import android.app.Application
@@ -364,3 +363,5 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         speechOutputManager.release()
     }
 }
+
+data class VoiceOption(val id: String, val name: String)
