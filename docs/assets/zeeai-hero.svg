@@ -1,0 +1,21 @@
+<svg width="900" height="240" viewBox="0 0 900 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="900" height="240" rx="18" fill="#05060A"/>
+  <rect x="2" y="2" width="896" height="236" rx="16" stroke="#FF2A3C" stroke-opacity="0.45" stroke-width="2"/>
+  <circle cx="150" cy="120" r="64" stroke="#00F0FF" stroke-width="2" stroke-dasharray="14 8">
+    <animateTransform attributeName="transform" type="rotate" from="0 150 120" to="360 150 120" dur="12s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="150" cy="120" r="44" stroke="#FF2A3C" stroke-width="3" stroke-dasharray="22 10">
+    <animateTransform attributeName="transform" type="rotate" from="360 150 120" to="0 150 120" dur="7s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="150" cy="120" r="20" fill="#FFB800">
+    <animate attributeName="r" values="17;23;17" dur="2.2s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.75;1;0.75" dur="2.2s" repeatCount="indefinite"/>
+  </circle>
+  <text x="255" y="108" fill="#FFFFFF" font-family="monospace" font-size="48" font-weight="bold" letter-spacing="4">ZeeAi</text>
+  <text x="435" y="108" fill="#FF2A3C" font-family="monospace" font-size="18" font-weight="bold">ULTRON EDITION</text>
+  <text x="255" y="142" fill="#00F0FF" font-family="monospace" font-size="15" letter-spacing="1.5">ALWAYS-ON VOICE • A-TO-Z SCREEN CONTROL • IN-APP OTA UPDATER</text>
+  <rect x="255" y="164" width="560" height="3" rx="1.5" fill="#1A1F2E"/>
+  <rect x="255" y="164" width="180" height="3" rx="1.5" fill="#FFB800">
+    <animate attributeName="x" values="255;635;255" dur="3.5s" repeatCount="indefinite"/>
+  </rect>
+</svg>

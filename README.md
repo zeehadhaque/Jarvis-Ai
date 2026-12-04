@@ -1,49 +1,27 @@
-<div align="center">
+<p align="center">
+  <img src="docs/assets/zeeai-hero.svg" alt="ZeeAi Ultron Edition HUD" width="100%" />
+</p>
 
-<img src="./assets/jarvis-banner.svg" alt="Jarvis AI Assistant Animated Banner" width="100%" />
+<p align="center">
+  <a href="https://github.com/zeehadhaque/ZeeAi/releases/latest">
+    <img src="https://img.shields.io/github/v/release/zeehadhaque/ZeeAi?style=for-the-badge&color=FF2A3C&label=LATEST%20APK" alt="Latest Release" />
+  </a>
+  <img src="https://img.shields.io/badge/Platform-Android%20(Kotlin%20%2B%20Compose)-00F0FF?style=for-the-badge" alt="Platform" />
+  <img src="https://img.shields.io/badge/Core-Ultron%20HUD%20Engine-FFB800?style=for-the-badge" alt="Core" />
+</p>
 
-<br/>
+<p align="center">
+  <img src="docs/assets/neural-divider.svg" alt="Neural Pulse Divider" width="100%" />
+</p>
 
-[![Android](https://img.shields.io/badge/Platform-Android_8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/zeehadhaque/Jarvis-Ai)
-[![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack_Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://github.com/zeehadhaque/Jarvis-Ai)
-[![Gemini AI](https://img.shields.io/badge/Google_AI-Gemini_2.5_Flash-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://aistudio.google.com/)
-[![Build APK](https://img.shields.io/github/actions/workflow/status/zeehadhaque/Jarvis-Ai/build_apk.yml?style=for-the-badge&logo=githubactions&logoColor=white&label=CI%20Build)](https://github.com/zeehadhaque/Jarvis-Ai/actions)
-[![Latest Release](https://img.shields.io/github/v/release/zeehadhaque/Jarvis-Ai?include_prereleases&style=for-the-badge&logo=github&color=38BDF8)](https://github.com/zeehadhaque/Jarvis-Ai/releases/tag/v0.1.0-debug)
+## ⚡ Overview
+**ZeeAi (Ultron Edition)** is a native Android AI assistant built in Kotlin & Jetpack Compose featuring an always-on popup-free background voice service, multi-language ElevenLabs neural voices (Bangla, Hindi, Urdu, English), A-to-Z Android accessibility screen control, and a built-in one-tap **In-App OTA Auto-Updater**.
 
-</div>
+## 🚀 Key Capabilities
+* **Always-On Background Voice Service:** Continuous popup-free speech recognition with automatic error recovery.
+* **Multilingual Neural TTS:** Integrated ElevenLabs voice synthesis supporting Bangla, Hindi, Urdu, and English.
+* **A-to-Z Device & Screen Control:** Hands-free Android navigation, app launching, and UI automation via Accessibility Service.
+* **One-Tap In-App OTA Updater:** Fetches the latest release directly from `zeehadhaque/ZeeAi` and launches Android's native package installer with live progress.
 
----
-
-### ✨ Core Capabilities
-
-| Icon | Module | Description |
-| :--- | :--- | :--- |
-| 🧠 | **Auto-Fast Gemini Engine** | Connects via Google AI Studio API Key and automatically selects the fastest available model (`gemini-2.5-flash`, `gemini-2.5-flash-lite`, `gemini-2.0-flash`). |
-| 🗣️ | **Multilingual Voice (TTS & STT)** | Speaks and understands **Bangla (`bn-BD`)**, **Hindi (`hi-IN`)**, **Urdu (`ur-PK`)**, and **English (`en-US`)** natively on-device. |
-| 📞 | **Dual-SIM Calling (`SIM 1` / `SIM 2`)** | Place hands-free calls directly using a chosen SIM slot via voice commands. |
-| ▶️ | **YouTube & Media Control** | Searches and plays videos or songs directly inside YouTube. |
-| 💬 | **WhatsApp & Instagram Automation** | Opens chats, types messages, and triggers send actions using Android Accessibility Service. |
-| 🎨 | **Animated Compose UI** | Dark atmospheric backdrop, animated radial glow waves, and pulsing voice orb (`JarvisAnimatedTheme.kt`). |
-
----
-
-### 🎙️ Sample Voice Commands
-
-- 🇧🇩 **বাংলা:** *"সিম ১ দিয়ে আব্বুকে কল দাও"*, *"ইউটিউবে নতুন বাংলা গান চালাও"*, *"হোয়াটসঅ্যাপে রাহুলকে মেসেজ পাঠাও আমি ৫ মিনিটে আসছি"*
-- 🇮🇳 **हिन्दी:** *"सिम 2 से अमन को कॉल करो"*, *"यूट्यूब पर अरिजीत सिंह के गाने चलाओ"*
-- 🇵🇰 **اردو:** *"یوٹیوب پر نیا گانا چلاؤ"*, *"واٹس ایپ پر پیغام بھیجو"*
-- 🇺🇸 **English:** *"Call Mom using SIM 1"*, *"Play lo-fi beats on YouTube"*, *"Search weather in Dhaka"*
-
----
-
-### 📲 Download & Setup
-
-1. 📥 Download the latest **`app-debug.apk`** from [**Releases (`v0.1.0-debug`)**](https://github.com/zeehadhaque/Jarvis-Ai/releases/tag/v0.1.0-debug).
-2. 🔑 Open **Jarvis Settings**, paste your **Google AI Studio (Gemini) API Key**, and tap **Save & Auto-Configure**.
-3. 🛡️ Grant **Microphone**, **Phone Call**, and **Accessibility Service** permissions for hands-free automation.
-
----
-
-<div align="center">
-  <sub>Built with Kotlin, Jetpack Compose & Google Gemini • Maintained by <a href="https://github.com/zeehadhaque">Zeehad Haque</a></sub>
-</div>
+## 📥 Download
+Grab the latest compiled APK from **[GitHub Releases](https://github.com/zeehadhaque/ZeeAi/releases/latest)**—all future updates can be installed directly using the **Update** button inside ZeeAi.
