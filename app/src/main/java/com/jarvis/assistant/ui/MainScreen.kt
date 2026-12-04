@@ -84,7 +84,7 @@ import com.jarvis.assistant.ui.components.AnimatedWaveformBars
 import com.jarvis.assistant.ui.components.GlassAlertPill
 import com.jarvis.assistant.ui.components.GlassCard
 import com.jarvis.assistant.ui.components.GlassChatBubble
-import com.jarvis.assistant.ui.components.JarvisOrb
+import com.jarvis.assistant.ui.components.ZeeAiOrb
 import com.jarvis.assistant.ui.components.SpringPillChip
 import com.jarvis.assistant.ui.theme.AmberWarning
 import com.jarvis.assistant.ui.theme.ArcCyan
@@ -102,7 +102,7 @@ import com.jarvis.assistant.voice.VoiceInputState
 
 @Composable
 fun MainScreen(
-    uiState: JarvisUiState,
+    uiState: ZeeAiUiState,
     voiceState: VoiceInputState,
     isSpeaking: Boolean,
     onSelectLanguage: (SpeechLanguage) -> Unit,
@@ -178,7 +178,7 @@ fun MainScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     com.jarvis.assistant.ui.hud.UltronLiveUpdateCard(state = updateState, onInstallClick = { viewModel.triggerAutoUpdate() })
-                JarvisOrb(
+                ZeeAiOrb(
                         isListening = voiceState.isListening,
                         isProcessing = uiState.isProcessingCommand,
                         isSpeaking = isSpeaking,
@@ -374,7 +374,7 @@ private fun AmbientVoidBackdrop() {
 
 @Composable
 private fun TopHudBar(
-    uiState: JarvisUiState,
+    uiState: ZeeAiUiState,
     isListening: Boolean,
     isSpeaking: Boolean,
     onClearChat: () -> Unit,
@@ -538,7 +538,7 @@ private fun HudStatusPill(
 
 @Composable
 private fun HudWarningSection(
-    uiState: JarvisUiState,
+    uiState: ZeeAiUiState,
     voiceState: VoiceInputState,
     onOpenSettings: () -> Unit,
     onRequestMicPermission: () -> Unit,
@@ -690,7 +690,7 @@ private fun ProcessingGlassPill() {
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
-            text = "JARVIS প্রসেস করছে...",
+            text = "ZEEAI প্রসেস করছে...",
             color = TextPrimary,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium

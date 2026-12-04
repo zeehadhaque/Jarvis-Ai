@@ -24,7 +24,7 @@ private val UltronColorScheme = darkColorScheme(
 )
 
 @Composable
-fun JarvisAssistantTheme(
+fun ZeeAiAssistantTheme(
     darkTheme: Boolean = true,
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit

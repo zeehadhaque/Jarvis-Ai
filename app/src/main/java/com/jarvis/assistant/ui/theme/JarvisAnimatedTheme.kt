@@ -14,7 +14,7 @@ import androidx.compose.ui.graphics.Color
 import kotlin.math.sin
 
 @Composable
-fun JarvisAnimatedBackdrop(
+fun ZeeAiAnimatedBackdrop(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {

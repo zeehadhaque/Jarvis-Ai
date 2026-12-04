@@ -18,14 +18,14 @@ import androidx.compose.ui.unit.sp
 import com.jarvis.assistant.ui.hud.UltronAnimatedActionOption
 import com.jarvis.assistant.ui.hud.UltronAnimatedToggleOption
 import com.jarvis.assistant.ui.hud.UltronOfflineGemmaCard
-import com.jarvis.assistant.ui.theme.JarvisAnimatedBackdrop
+import com.jarvis.assistant.ui.theme.ZeeAiAnimatedBackdrop
 import com.jarvis.assistant.ui.theme.UltronHudModule
 import com.jarvis.assistant.ui.theme.UltronPalette
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    viewModel: JarvisViewModel,
+    viewModel: ZeeAiViewModel,
     onBack: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -36,7 +36,7 @@ fun SettingsScreen(
     var elevenKey by remember(uiState.elevenLabsApiKey) { mutableStateOf(uiState.elevenLabsApiKey) }
     var banglaVoice by remember(uiState.banglaVoiceId) { mutableStateOf(uiState.banglaVoiceId) }
 
-    JarvisAnimatedBackdrop {
+    ZeeAiAnimatedBackdrop {
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {

@@ -38,21 +38,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.jarvis.assistant.ui.JarvisViewModel
+import com.jarvis.assistant.ui.ZeeAiViewModel
 import com.jarvis.assistant.ui.MainScreen
 import com.jarvis.assistant.ui.SettingsScreen
-import com.jarvis.assistant.ui.theme.JarvisAssistantTheme
-import com.jarvis.assistant.ui.theme.JarvisPalette
+import com.jarvis.assistant.ui.theme.ZeeAiAssistantTheme
+import com.jarvis.assistant.ui.theme.ZeeAiPalette
 
 class MainActivity : ComponentActivity() {
-    private val viewModel: JarvisViewModel by viewModels()
+    private val viewModel: ZeeAiViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
         setContent {
-            JarvisAssistantTheme {
+            ZeeAiAssistantTheme {
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
                 val voiceState by viewModel.voiceInputState.collectAsStateWithLifecycle()
                 val isSpeaking by viewModel.isSpeaking.collectAsStateWithLifecycle()
@@ -154,7 +154,7 @@ class MainActivity : ComponentActivity() {
                                         text = updateState.statusMessage.ifBlank {
                                             "নতুন আপডেট পাওয়া গেছে! ট্যাপ করে ইনস্টল করুন"
                                         },
-                                        color = JarvisPalette.TextPrimary,
+                                        color = ZeeAiPalette.TextPrimary,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.SemiBold
                                     )

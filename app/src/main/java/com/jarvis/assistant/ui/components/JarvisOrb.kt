@@ -19,7 +19,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun JarvisOrb(
+fun ZeeAiOrb(
     isListening: Boolean = false,
     isSpeaking: Boolean = false,
     isProcessing: Boolean = false,

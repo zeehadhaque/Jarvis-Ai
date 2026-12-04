@@ -1,6 +1,6 @@
 package com.jarvis.assistant.ai
 
-import com.jarvis.assistant.service.JarvisAccessibilityService
+import com.jarvis.assistant.service.ZeeAiAccessibilityService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -12,7 +12,7 @@ import org.json.JSONObject
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-data class JarvisBrainResult(
+data class ZeeAiBrainResult(
     val replyText: String,
     val actionJson: JSONObject? = null,
     val rawModelText: String? = null,
@@ -20,7 +20,7 @@ data class JarvisBrainResult(
     val isError: Boolean = false
 )
 
-class JarvisBrain(
+class ZeeAiBrain(
     private val offlineEngine: com.jarvis.assistant.offline.OfflineGemmaEngine? = null,
     initialApiKey: String = "",
     initialModel: String = DEFAULT_FALLBACK_MODELS.first(),
@@ -37,7 +37,7 @@ class JarvisBrain(
     private val conversationHistory = ArrayDeque<Pair<String, String>>()
 
     private val systemInstruction = """
-        You are JARVIS, a fast voice assistant controlling an Android phone.
+        You are ZEEAI, a fast voice assistant controlling an Android phone.
         Reply briefly and naturally in the user's language (Bangla, Hindi, Urdu, or English).
         Output ONLY valid JSON: {"reply":"short spoken text","action":null_or_action_obj}.
         Actions:
@@ -69,17 +69,17 @@ class JarvisBrain(
         }
     }
 
-    suspend fun processCommand(userPrompt: String): JarvisBrainResult = withContext(Dispatchers.IO) {
+    suspend fun processCommand(userPrompt: String): ZeeAiBrainResult = withContext(Dispatchers.IO) {
         val cleanPrompt = userPrompt.trim()
         if (cleanPrompt.isEmpty()) {
-            return@withContext JarvisBrainResult("কিছু একটা বলুন।", isError = true)
+            return@withContext ZeeAiBrainResult("কিছু একটা বলুন।", isError = true)
         }
 
         val currentKey = geminiApiKey
         if (currentKey.isEmpty()) {
             val off = offlineEngine?.generateReply(cleanPrompt).orEmpty()
-            if (off.isNotBlank()) return@withContext JarvisBrainResult(replyText = off, usedModel = "gemma-3-1b-offline")
-            return@withContext JarvisBrainResult(
+            if (off.isNotBlank()) return@withContext ZeeAiBrainResult(replyText = off, usedModel = "gemma-3-1b-offline")
+            return@withContext ZeeAiBrainResult(
                 replyText = "প্রথমে Settings থেকে Gemini API Key সেট করুন।",
                 isError = true
             )
@@ -87,7 +87,7 @@ class JarvisBrain(
 
         val needsScreen = isScreenOrAppCommand(cleanPrompt)
         val screenContext = if (needsScreen) {
-            JarvisAccessibilityService.instance?.getScreenSummary().orEmpty()
+            ZeeAiAccessibilityService.instance?.getScreenSummary().orEmpty()
         } else ""
 
         val enrichedPrompt = if (screenContext.isNotBlank()) {
@@ -123,7 +123,7 @@ class JarvisBrain(
                         } else {
                             "Gemini সার্ভার এরর (${response.code})"
                         }
-                        return@withContext JarvisBrainResult(
+                        return@withContext ZeeAiBrainResult(
                             replyText = msg,
                             usedModel = currentModel,
                             isError = true
@@ -140,7 +140,7 @@ class JarvisBrain(
             }
         }
 
-        JarvisBrainResult(
+        ZeeAiBrainResult(
             replyText = "সার্ভার থেকে দ্রুত উত্তর পাওয়া যায়নি, আবার বলুন।",
             isError = true
         )
@@ -235,12 +235,12 @@ class JarvisBrain(
             .readTimeout(12, TimeUnit.SECONDS)
             .build()
 
-        internal fun parseGeminiResponse(resBody: String): JarvisBrainResult {
+        internal fun parseGeminiResponse(resBody: String): ZeeAiBrainResult {
             return try {
                 val json = JSONObject(resBody)
                 val candidates = json.optJSONArray("candidates")
                 if (candidates == null || candidates.length() == 0) {
-                    return JarvisBrainResult(replyText = "কোনো উত্তর পাওয়া যায়নি।", isError = true)
+                    return ZeeAiBrainResult(replyText = "কোনো উত্তর পাওয়া যায়নি।", isError = true)
                 }
 
                 val textResponse = candidates
@@ -254,7 +254,7 @@ class JarvisBrain(
                 val parsed = try {
                     JSONObject(cleaned)
                 } catch (_: Exception) {
-                    return JarvisBrainResult(
+                    return ZeeAiBrainResult(
                         replyText = cleaned.ifBlank { "কমান্ডটি বুঝতে পারিনি।" },
                         actionJson = null,
                         rawModelText = cleaned
@@ -263,13 +263,13 @@ class JarvisBrain(
 
                 val reply = parsed.optString("reply").ifBlank { "হয়ে গেছে।" }
                 val action = if (parsed.isNull("action")) null else parsed.optJSONObject("action")
-                JarvisBrainResult(
+                ZeeAiBrainResult(
                     replyText = reply,
                     actionJson = action,
                     rawModelText = cleaned
                 )
             } catch (_: Exception) {
-                JarvisBrainResult(replyText = "কমান্ডটি বুঝতে পারিনি।", isError = true)
+                ZeeAiBrainResult(replyText = "কমান্ডটি বুঝতে পারিনি।", isError = true)
             }
         }
 

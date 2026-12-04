@@ -18,8 +18,8 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import androidx.core.app.NotificationCompat
 import com.jarvis.assistant.MainActivity
-import com.jarvis.assistant.ai.JarvisBrain
-import com.jarvis.assistant.data.JarvisPreferences
+import com.jarvis.assistant.ai.ZeeAiBrain
+import com.jarvis.assistant.data.ZeeAiPreferences
 import com.jarvis.assistant.ui.ChatMessage
 import com.jarvis.assistant.voice.SpeechOutputManager
 import com.jarvis.assistant.voice.VoiceInputState
@@ -35,13 +35,13 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class JarvisLiveService : Service() {
+class ZeeAiLiveService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    private lateinit var preferences: JarvisPreferences
-    private lateinit var jarvisBrain: JarvisBrain
+    private lateinit var preferences: ZeeAiPreferences
+    private lateinit var jarvisBrain: ZeeAiBrain
     private lateinit var speechOutputManager: SpeechOutputManager
 
     private var speechRecognizer: SpeechRecognizer? = null
@@ -50,10 +50,10 @@ class JarvisLiveService : Service() {
     override fun onCreate() {
         super.onCreate()
         instance = this
-        preferences = JarvisPreferences(this)
+        preferences = ZeeAiPreferences(this)
         val settings = preferences.loadSettings()
 
-        jarvisBrain = JarvisBrain(
+        jarvisBrain = ZeeAiBrain(
             initialApiKey = settings.geminiApiKey,
             initialModel = settings.geminiModel,
             initialFallbackModels = settings.availableModels
@@ -91,7 +91,7 @@ class JarvisLiveService : Service() {
         }
 
         createNotificationChannel()
-        val notification = buildNotification("JARVIS Always-On সক্রিয় আছে — সরাসরি কথা বলুন")
+        val notification = buildNotification("ZEEAI Always-On সক্রিয় আছে — সরাসরি কথা বলুন")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
                 NOTIFICATION_ID,
@@ -302,7 +302,7 @@ class JarvisLiveService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "JARVIS Always-On Voice Service",
+                "ZEEAI Always-On Voice Service",
                 NotificationManager.IMPORTANCE_LOW
             )
             val manager = getSystemService(NotificationManager::class.java)
@@ -320,7 +320,7 @@ class JarvisLiveService : Service() {
         val stopIntent = PendingIntent.getService(
             this,
             1,
-            Intent(this, JarvisLiveService::class.java).apply { action = ACTION_STOP },
+            Intent(this, ZeeAiLiveService::class.java).apply { action = ACTION_STOP },
             PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -330,7 +330,7 @@ class JarvisLiveService : Service() {
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setOngoing(true)
             .setContentIntent(openAppIntent)
-            .addAction(android.R.drawable.ic_media_pause, "Stop JARVIS", stopIntent)
+            .addAction(android.R.drawable.ic_media_pause, "Stop ZEEAI", stopIntent)
             .build()
     }
 
@@ -356,7 +356,7 @@ class JarvisLiveService : Service() {
         private const val NOTIFICATION_ID = 7007
 
         @Volatile
-        var instance: JarvisLiveService? = null
+        var instance: ZeeAiLiveService? = null
             private set
 
         private val _isAlwaysOnActive = MutableStateFlow(false)
@@ -379,7 +379,7 @@ class JarvisLiveService : Service() {
         }
 
         fun start(context: Context) {
-            val intent = Intent(context, JarvisLiveService::class.java).apply {
+            val intent = Intent(context, ZeeAiLiveService::class.java).apply {
                 action = ACTION_START
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -390,7 +390,7 @@ class JarvisLiveService : Service() {
         }
 
         fun stop(context: Context) {
-            val intent = Intent(context, JarvisLiveService::class.java).apply {
+            val intent = Intent(context, ZeeAiLiveService::class.java).apply {
                 action = ACTION_STOP
             }
             context.startService(intent)
@@ -399,7 +399,7 @@ class JarvisLiveService : Service() {
         fun reloadConfig(context: Context) {
             if (_isAlwaysOnActive.value) {
                 context.startService(
-                    Intent(context, JarvisLiveService::class.java).apply {
+                    Intent(context, ZeeAiLiveService::class.java).apply {
                         action = ACTION_RELOAD_CONFIG
                     }
                 )

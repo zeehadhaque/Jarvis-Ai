@@ -64,7 +64,7 @@ object PhoneActionExecutor {
             }
             "HOME", "BACK", "RECENTS", "NOTIFICATIONS", "QUICK_SETTINGS", "LOCK_SCREEN",
             "SCROLL", "CLICK_TEXT", "TYPE_TEXT", "TAP_XY" -> {
-                val service = JarvisAccessibilityService.instance
+                val service = ZeeAiAccessibilityService.instance
                 if (service == null) {
                     onComplete(
                         ActionExecutionResult(
@@ -217,7 +217,7 @@ object PhoneActionExecutor {
             }
             context.startActivity(intent)
             mainHandler.postDelayed({
-                JarvisAccessibilityService.instance?.executeScreenAction(
+                ZeeAiAccessibilityService.instance?.executeScreenAction(
                     JSONObject().put("type", "TAP_XY").put("x_percent", 45.0).put("y_percent", 32.0)
                 ) {}
             }, 2400L)
@@ -256,7 +256,7 @@ object PhoneActionExecutor {
             context.startActivity(intent)
 
             mainHandler.postDelayed({
-                JarvisAccessibilityService.instance?.executeScreenAction(
+                ZeeAiAccessibilityService.instance?.executeScreenAction(
                     JSONObject().put("type", "CLICK_TEXT").put("target", "Send")
                 ) {}
             }, 2200L)
