@@ -99,7 +99,7 @@ fun SettingsScreen(
                 TopAppBar(
                     title = {
                         Text(
-                            text = "Jarvis Settings",
+                            text = "ZeeAi Neural Core",
                             color = JarvisPalette.TextPrimary,
                             fontWeight = FontWeight.SemiBold
                         )
